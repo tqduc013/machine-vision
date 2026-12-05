@@ -1,4 +1,4 @@
-using System.Windows;
+using System;
 using Wpf.Ui.Controls;
 
 namespace PCControlApp
@@ -12,6 +12,13 @@ namespace PCControlApp
         public MainWindow()
         {
             InitializeComponent();
+            Closed += (_, _) =>
+            {
+                if (DataContext is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            };
         }
     }
 }

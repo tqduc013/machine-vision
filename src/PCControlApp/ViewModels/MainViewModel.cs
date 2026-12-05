@@ -2,29 +2,32 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenCvSharp;
 using PCControlApp.Models;
+using PCControlApp.Services;
 using PCControlApp.VisionEngine;
 
 namespace PCControlApp.ViewModels
 {
     /// <summary>
-    /// BỘ NÃO ĐIỀU PHỐI (VIEWMODEL) THEO KIẾN TRÚC MVVM
-    /// Tích hợp MVTec Metal Nut Inspector và bộ dữ liệu công nghiệp thật 100%
+    /// MVVM Coordinator integrating OpenCvSharp4 / ONNX Runtime Vision Engines
+    /// with the real Industrial TCP/IP PLC Handshake Client (127.0.0.1:5000).
     /// </summary>
-    public partial class MainViewModel : ObservableObject
+    public partial class MainViewModel : ObservableObject, IDisposable
     {
         private readonly MetalNutInspector _nutInspector;
         private readonly OnnxAnomalyInspector _onnxInspector;
-        private readonly List<string> _sampleImagePaths = new List<string>();
+        private readonly PlcTcpClient _plcClient;
+        private readonly List<string> _sampleImagePaths = new();
+        private readonly DispatcherTimer _autoRunTimer;
         private int _sampleIndex = 0;
         private int _currentProductId = 1000;
-        private readonly DispatcherTimer _autoRunTimer;
 
         [ObservableProperty]
         private bool _isAiMode = false;
@@ -60,31 +63,81 @@ namespace PCControlApp.ViewModels
         private string _autoRunButtonText = "Chạy liên tục";
 
         [ObservableProperty]
+        private bool _isPlcConnected = false;
+
+        [ObservableProperty]
+        private bool _isPlcListening = false;
+
+        [ObservableProperty]
+        private string _plcStatusText = "OFFLINE (LOCAL)";
+
+        [ObservableProperty]
+        private string _plcStatusColor = "#D29922";
+
+        [ObservableProperty]
+        private string _plcButtonText = "Kết nối PLC :5000";
+
+        [ObservableProperty]
+        private string _plcHeartbeatText = "HB: --";
+
+        [ObservableProperty]
         private BitmapImage? _displayImage;
 
         [ObservableProperty]
         private string _statusLog = "Hệ thống sẵn sàng. Chờ lệnh Trigger...";
 
-        public ObservableCollection<string> PlcLogs { get; } = new ObservableCollection<string>();
+        public ObservableCollection<string> PlcLogs { get; } = new();
 
         public MainViewModel()
         {
             _nutInspector = new MetalNutInspector();
             _onnxInspector = new OnnxAnomalyInspector();
+            _plcClient = new PlcTcpClient("127.0.0.1", 5000);
 
-            // Tìm và nạp ảnh từ tập dữ liệu công nghiệp MVTec AD
+            _plcClient.ConnectionChanged += (connected, status) =>
+            {
+                RunOnUi(() =>
+                {
+                    IsPlcConnected = connected;
+                    PlcStatusText = status;
+                    PlcStatusColor = connected ? "#3FB950" : "#D29922";
+                    if (!connected)
+                        PlcHeartbeatText = "HB: --";
+                });
+            };
+
+            _plcClient.HeartbeatReceived += hb =>
+            {
+                RunOnUi(() => PlcHeartbeatText = $"M0={hb}");
+            };
+
+            _plcClient.EStopChanged += isEStop =>
+            {
+                if (isEStop)
+                {
+                    RunOnUi(() =>
+                    {
+                        if (IsAutoRunning) ToggleAutoRun();
+                        StatusLog = "CẢNH BÁO E-STOP TỪ PLC — HỆ THỐNG TẠM DỪNG!";
+                    });
+                }
+            };
+
+            _plcClient.LogMessage += msg => RunOnUi(() => AddLog(msg));
+
+            _plcClient.TriggerReceived += plcProdId =>
+            {
+                RunOnUi(() => _ = ExecuteInspectionCycleAsync(plcProdId, fromPlc: true));
+            };
+
+            // Locate MVTec AD dataset
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             string projectRoot = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", ".."));
             string mvtecDir = Path.Combine(projectRoot, "datasets", "mvtec_metal_nut");
-
             if (!Directory.Exists(mvtecDir))
-            {
                 mvtecDir = Path.Combine(Directory.GetCurrentDirectory(), "datasets", "mvtec_metal_nut");
-            }
             if (!Directory.Exists(mvtecDir))
-            {
                 mvtecDir = @"d:\Projects\Machine-Vision\datasets\mvtec_metal_nut";
-            }
 
             if (Directory.Exists(mvtecDir))
             {
@@ -94,7 +147,6 @@ namespace PCControlApp.ViewModels
                 var colors = Directory.GetFiles(Path.Combine(mvtecDir, "test_color"), "*.png");
                 var flips = Directory.GetFiles(Path.Combine(mvtecDir, "test_flip"), "*.png");
 
-                // Đan xen mẫu OK và các loại lỗi để mô phỏng dây chuyền thực tế
                 int maxLen = Math.Max(goods.Length, Math.Max(scratches.Length, Math.Max(bents.Length, Math.Max(colors.Length, flips.Length))));
                 for (int i = 0; i < maxLen; i++)
                 {
@@ -124,16 +176,33 @@ namespace PCControlApp.ViewModels
             {
                 Interval = TimeSpan.FromMilliseconds(1200)
             };
-            _autoRunTimer.Tick += (s, e) => TriggerInspection();
+            _autoRunTimer.Tick += (_, _) => TriggerInspection();
 
-            AddLog("Hệ thống Vision PC Control C# .NET 8 khởi động thành công!");
+            AddLog("Hệ thống Vision PC Control C# .NET 8 khởi động thành công.");
             AddLog($"Đã nạp {_sampleImagePaths.Count} mẫu đai ốc từ MVTec AD Dataset.");
-            AddLog("Worker Pool OpenCvSharp sẵn sàng xử lý 4G Pipeline.");
+            AddLog("Sẵn sàng kết nối PLC TCP/IP :5000 hoặc chạy độc lập tại chỗ.");
 
-            // Kích hoạt kiểm tra mẫu đầu tiên
             if (_sampleImagePaths.Count > 0)
             {
                 TriggerInspection();
+            }
+        }
+
+        [RelayCommand]
+        public void TogglePlcConnection()
+        {
+            IsPlcListening = !IsPlcListening;
+            if (IsPlcListening)
+            {
+                PlcButtonText = "Ngắt PLC :5000";
+                AddLog("[PLC] Đang khởi động kết nối TCP/IP tới 127.0.0.1:5000...");
+                _plcClient.Start();
+            }
+            else
+            {
+                PlcButtonText = "Kết nối PLC :5000";
+                _plcClient.Stop();
+                AddLog("[PLC] Đã ngắt kết nối TCP/IP PLC (chuyển về chế độ độc lập).");
             }
         }
 
@@ -158,53 +227,64 @@ namespace PCControlApp.ViewModels
         [RelayCommand]
         public void TriggerInspection()
         {
+            _ = ExecuteInspectionCycleAsync(null, fromPlc: false);
+        }
+
+        private async Task ExecuteInspectionCycleAsync(int? externalProductId, bool fromPlc)
+        {
             if (_sampleImagePaths.Count == 0)
             {
                 AddLog("[CẢNH BÁO] Không tìm thấy ảnh trong thư mục datasets/mvtec_metal_nut!");
                 return;
             }
 
-            _currentProductId++;
+            int productId = externalProductId ?? ++_currentProductId;
+            if (externalProductId.HasValue && externalProductId.Value > _currentProductId)
+                _currentProductId = externalProductId.Value;
+
+            if (fromPlc && _plcClient.IsConnected)
+            {
+                await _plcClient.SendAckAsync(productId);
+            }
+
             string imgPath = _sampleImagePaths[_sampleIndex];
             _sampleIndex = (_sampleIndex + 1) % _sampleImagePaths.Count;
 
-            // Xử lý Vision Engine theo chế độ được chọn
             Mat annotatedMat;
             InspectionResult res;
             if (IsAiMode && _onnxInspector.IsLoaded)
             {
-                res = _onnxInspector.Inspect(imgPath, _currentProductId, out annotatedMat);
+                res = _onnxInspector.Inspect(imgPath, productId, out annotatedMat);
             }
             else
             {
-                res = _nutInspector.Inspect(imgPath, _currentProductId, out annotatedMat);
+                res = _nutInspector.Inspect(imgPath, productId, out annotatedMat);
             }
             CurrentResult = res;
 
-            // Cập nhật thống kê
             TotalCount++;
-            if (res.IsOk)
-            {
-                OkCount++;
-            }
-            else
-            {
-                NgCount++;
-            }
+            if (res.IsOk) OkCount++;
+            else NgCount++;
 
             double rate = TotalCount > 0 ? (OkCount * 100.0 / TotalCount) : 100.0;
             YieldRate = $"{rate:F1}%";
             YieldRateColor = rate >= 90.0 ? "#10B981" : "#EF4444";
 
-            // Hiển thị ảnh có vẽ overlay trực tiếp
             using (annotatedMat)
             {
                 DisplayImage = MatToBitmapImage(annotatedMat);
             }
 
-            // Ghi log giao tiếp PLC (Bắt tay Socket TCP/IP)
-            string plcSignal = res.IsOk ? "Y0=1 (PASS BĂNG CHUYỀN)" : $"Y1=1 (KÍCH XI LANH LOẠI BỎ LỖI: {res.DefectType})";
-            AddLog($"[TRIG #{res.ProductId}] {res.CycleTimeMs:F1}ms | {res.VerdictText} -> PLC {plcSignal}");
+            string plcSignal = res.IsOk ? "Y0=1 (PASS)" : $"Y1=1 (REJECT: {res.DefectType})";
+            if (_plcClient.IsConnected)
+            {
+                await _plcClient.SendInspectionResultAsync(res);
+                AddLog($"[PLC LIVE #{res.ProductId}] {res.CycleTimeMs:F1}ms | {res.VerdictText} -> TCP {plcSignal}");
+            }
+            else
+            {
+                AddLog($"[LOCAL #{res.ProductId}] {res.CycleTimeMs:F1}ms | {res.VerdictText} -> SIM {plcSignal}");
+            }
         }
 
         [RelayCommand]
@@ -234,13 +314,10 @@ namespace PCControlApp.ViewModels
             YieldRate = "100.0%";
             YieldRateColor = "#10B981";
             PlcLogs.Clear();
-            AddLog("🔄 Đã Reset toàn bộ bộ đếm ca sản xuất về 0.");
+            AddLog("Đã Reset toàn bộ bộ đếm ca sản xuất về 0.");
         }
 
-        /// <summary>
-        /// Chuyển đổi an toàn OpenCvSharp.Mat sang WPF BitmapImage (Zero RAM Leak)
-        /// </summary>
-        private BitmapImage MatToBitmapImage(Mat mat)
+        private static BitmapImage MatToBitmapImage(Mat mat)
         {
             using var mem = mat.ToMemoryStream(".png");
             var bitmap = new BitmapImage();
@@ -256,10 +333,25 @@ namespace PCControlApp.ViewModels
         {
             string timeStr = DateTime.Now.ToString("HH:mm:ss");
             PlcLogs.Insert(0, $"[{timeStr}] {msg}");
-            if (PlcLogs.Count > 60)
+            if (PlcLogs.Count > 80)
             {
                 PlcLogs.RemoveAt(PlcLogs.Count - 1);
             }
+        }
+
+        private static void RunOnUi(Action action)
+        {
+            var disp = Application.Current?.Dispatcher;
+            if (disp == null || disp.CheckAccess())
+                action();
+            else
+                disp.BeginInvoke(action);
+        }
+
+        public void Dispose()
+        {
+            _autoRunTimer.Stop();
+            _plcClient.Dispose();
         }
     }
 }

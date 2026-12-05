@@ -39,6 +39,8 @@ samples_chip/
 scripts/
 *.mp4
 *.html
+!lighting_simulator.html
+!pc_control_dashboard.html
 src/download_pcb_dataset.py
 src/generate_chip_samples.py
 src/generate_notebook.py

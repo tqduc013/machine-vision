@@ -1,32 +1,32 @@
 # -*- coding: utf-8 -*-
 """
 =============================================================================
-PHẦN MỀM VISION PC CONTROL CÔNG NGHIỆP ĐA LUỒNG + WEBSOCKET BRIDGE
-Tích hợp:
-  - TẦNG 1: Lắng nghe Trigger từ PLC (Socket TCP :5000)
-  - TẦNG 2: Xử lý ảnh 4G ngầm (Worker Thread)
-  - TẦNG 3: Bắt tay PLC phản hồi OK/NG
-  - TẦNG 4: Ghi nhật ký CSV
-  - TRẠM PHÁT WEBSOCKET: Bắn dữ liệu phán quyết thời gian thực lên Web 3D Dashboard (ws://127.0.0.1:8765)
+INDUSTRIAL VISION PC CONTROLLER (MULTI-THREADED + FULL PLC HANDSHAKE + WS)
+Architecture:
+  Tier 1: TCP/IP PLC Receiver (127.0.0.1:5000) -> PING/PONG, TRIGGER, ESTOP
+  Tier 2: 4G Vision Worker Thread (FIFO Queue) -> Guidance, ID, Gauging, Inspect
+  Tier 3: PLC Interlock Responder -> STATUS, ACK(BUSY=1), RESULT(Y0/Y1, READY=1)
+  Tier 4: Bi-Directional WebSocket Bridge (ws://127.0.0.1:8765) -> 3D Dashboard
 =============================================================================
 """
 
-import os
-import sys
-import time
-import socket
-import threading
-import queue
+import asyncio
 import glob
 import json
-import asyncio
+import os
+import queue
+import socket
+import sys
+import threading
+import time
+
 import cv2
 import numpy as np
 import websockets
 
 if sys.platform == "win32":
     import io
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 HOST_PLC = "127.0.0.1"
 PORT_PLC = 5000
@@ -37,81 +37,143 @@ SPEC_HEIGHT = 140
 SPEC_TOLERANCE = 12
 
 qr_detector = cv2.QRCodeDetector()
-job_queue = queue.Queue(maxsize=50)
+job_queue: queue.Queue = queue.Queue(maxsize=50)
 
-# Danh sách các Web Client đang kết nối
-connected_websockets = set()
+connected_websockets: set = set()
 ws_loop = None
 
-stats_lock = threading.Lock()
-stats = {
+state_lock = threading.Lock()
+plc_sock_lock = threading.Lock()
+active_plc_sock = None
+
+system_state = {
+    "plcConnected": False,
+    "ready": 1,
+    "busy": 0,
+    "heartbeat": 0,
+    "conveyor": 1,
+    "estop": 0,
     "total": 0,
     "ok": 0,
     "ng": 0,
-    "last_cycle_time": 0.0
+    "last_cycle_time": 0.0,
 }
 
-# -------------------------------------------------------------
-# WEBSOCKET BROADCASTER (BẮN SỰ KIỆN LÊN GIAO DIỆN WEB 3D)
-# -------------------------------------------------------------
+
+def send_to_plc(msg: str) -> bool:
+    global active_plc_sock
+    with plc_sock_lock:
+        if active_plc_sock is None:
+            return False
+        try:
+            active_plc_sock.sendall((msg.rstrip("\n") + "\n").encode("utf-8"))
+            return True
+        except OSError:
+            return False
+
+
+def get_stats_snapshot() -> dict:
+    with state_lock:
+        total = system_state["total"]
+        ok = system_state["ok"]
+        ng = system_state["ng"]
+        yield_rate = (ok / total * 100.0) if total > 0 else 100.0
+        return {
+            "total": total,
+            "ok": ok,
+            "ng": ng,
+            "yieldRate": f"{yield_rate:.1f}",
+            "cycleTime": f"{system_state['last_cycle_time']:.2f}",
+            "plcConnected": system_state["plcConnected"],
+            "io": {
+                "X2": system_state["conveyor"],
+                "X3": system_state["estop"],
+                "Y2": system_state["ready"],
+                "Y3": system_state["busy"],
+                "M0": system_state["heartbeat"],
+            },
+        }
+
+
+def broadcast_to_web(payload: dict):
+    if not connected_websockets or ws_loop is None:
+        return
+    msg_json = json.dumps(payload)
+    for ws in list(connected_websockets):
+        asyncio.run_coroutine_threadsafe(ws.send(msg_json), ws_loop)
+
+
 async def ws_handler(websocket):
     connected_websockets.add(websocket)
-    print(f"🌐 [WEBSOCKET] Đã có 1 Web Dashboard kết nối (Tổng: {len(connected_websockets)})")
-    
-    # Gửi ngay gói tin chào mừng & trạng thái hiện tại
-    with stats_lock:
-        yield_rate = (stats["ok"] / stats["total"] * 100) if stats["total"] > 0 else 100.0
-        init_payload = {
-            "type": "SYSTEM_STATUS",
-            "msg": "CONNECTED_TO_PYTHON_BACKEND",
-            "stats": {
-                "total": stats["total"],
-                "ok": stats["ok"],
-                "ng": stats["ng"],
-                "yieldRate": f"{yield_rate:.1f}",
-                "cycleTime": f"{stats['last_cycle_time']:.2f}"
-            }
-        }
-    await websocket.send(json.dumps(init_payload))
+    print(f"[WS] Dashboard connected (clients={len(connected_websockets)})")
+
+    await websocket.send(json.dumps({
+        "type": "SYSTEM_STATUS",
+        "msg": "CONNECTED_TO_PYTHON_BACKEND",
+        "stats": get_stats_snapshot(),
+    }))
 
     try:
-        async for message in websocket:
-            # Nhận lệnh điều khiển thủ công từ Web nếu có
-            pass
+        async for raw_msg in websocket:
+            try:
+                cmd = json.loads(raw_msg)
+            except json.JSONDecodeError:
+                continue
+            action = str(cmd.get("action", "")).upper()
+            if action == "TRIGGER":
+                send_to_plc("CMD,TRIGGER")
+            elif action == "ESTOP":
+                val = 1 if cmd.get("value") else 0
+                with state_lock:
+                    system_state["estop"] = val
+                    if val:
+                        system_state["conveyor"] = 0
+                send_to_plc(f"CMD,ESTOP={val}")
+                broadcast_to_web({"type": "IO_UPDATE", "stats": get_stats_snapshot()})
+            elif action == "CONVEYOR":
+                val = 1 if cmd.get("value") else 0
+                with state_lock:
+                    if not system_state["estop"]:
+                        system_state["conveyor"] = val
+                send_to_plc(f"CMD,CONVEYOR={val}")
+                broadcast_to_web({"type": "IO_UPDATE", "stats": get_stats_snapshot()})
+            elif action == "RESET_STATS":
+                with state_lock:
+                    system_state["total"] = 0
+                    system_state["ok"] = 0
+                    system_state["ng"] = 0
+                    system_state["last_cycle_time"] = 0.0
+                broadcast_to_web({"type": "SYSTEM_STATUS", "msg": "STATS_RESET", "stats": get_stats_snapshot()})
     except websockets.ConnectionClosed:
         pass
     finally:
-        connected_websockets.remove(websocket)
-        print(f"🌐 [WEBSOCKET] 1 Web Dashboard đã ngắt kết nối (Còn lại: {len(connected_websockets)})")
+        connected_websockets.discard(websocket)
+        print(f"[WS] Dashboard disconnected (clients={len(connected_websockets)})")
 
-def broadcast_to_web(data_dict):
-    if not connected_websockets or ws_loop is None:
-        return
-    message_json = json.dumps(data_dict)
-    for ws in list(connected_websockets):
-        asyncio.run_coroutine_threadsafe(ws.send(message_json), ws_loop)
 
 def run_ws_server():
     global ws_loop
     ws_loop = asyncio.new_event_loop()
     asyncio.set_event_loop(ws_loop)
-    
+
     async def start():
         async with websockets.serve(ws_handler, "127.0.0.1", WS_PORT):
-            print(f"🌐 [WEBSOCKET SERVER] Đang phát sóng trực tiếp tại ws://127.0.0.1:{WS_PORT}")
+            print(f"[WS] Server live at ws://127.0.0.1:{WS_PORT}")
             await asyncio.Future()
 
     ws_loop.run_until_complete(start())
 
-# -------------------------------------------------------------
-# THUẬT TOÁN VISION 4G LÕI
-# -------------------------------------------------------------
-def process_4g_inspection(image_path, product_id):
+
+def process_4g_inspection(image_path: str, product_id: str) -> dict:
     t_start = time.perf_counter()
     img_gray = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
     if img_gray is None:
-        return {"status": "NG", "reason": "READ_FAIL", "cycle_ms": 0.0, "serial": "NONE"}
-        
+        return {
+            "status": "NG", "reason": "READ_FAIL", "serial": "NONE",
+            "cycle_ms": 0.0, "width": 0, "height": 0, "angle": 0.0,
+            "hasScratch": False, "hasChipOff": False,
+        }
+
     is_ok = True
     ng_reasons = []
 
@@ -119,21 +181,23 @@ def process_4g_inspection(image_path, product_id):
     blurred = cv2.GaussianBlur(img_gray, (5, 5), 0)
     _, thresh = cv2.threshold(blurred, 60, 255, cv2.THRESH_BINARY)
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    
     if not contours:
-        return {"status": "NG", "reason": "NO_OBJECT", "cycle_ms": 0.0, "serial": "NONE"}
-        
+        return {
+            "status": "NG", "reason": "NO_OBJECT", "serial": "NONE",
+            "cycle_ms": (time.perf_counter() - t_start) * 1000.0,
+            "width": 0, "height": 0, "angle": 0.0,
+            "hasScratch": False, "hasChipOff": False,
+        }
+
     main_contour = max(contours, key=cv2.contourArea)
-    rect = cv2.minAreaRect(main_contour)
-    (center_x, center_y), (rect_w, rect_h), angle = rect
-    
+    (center_x, center_y), (rect_w, rect_h), angle = cv2.minAreaRect(main_contour)
     if rect_w < rect_h:
         rect_w, rect_h = rect_h, rect_w
-        angle = angle + 90.0
-        
-    M = cv2.getRotationMatrix2D((center_x, center_y), angle, 1.0)
-    straightened = cv2.warpAffine(img_gray, M, (img_gray.shape[1], img_gray.shape[0]), borderValue=35)
-    
+        angle += 90.0
+
+    rot_m = cv2.getRotationMatrix2D((center_x, center_y), angle, 1.0)
+    straightened = cv2.warpAffine(img_gray, rot_m, (img_gray.shape[1], img_gray.shape[0]), borderValue=35)
+
     x1 = max(0, int(center_x - rect_w // 2))
     y1 = max(0, int(center_y - rect_h // 2))
     x2 = min(straightened.shape[1], int(center_x + rect_w // 2))
@@ -145,13 +209,12 @@ def process_4g_inspection(image_path, product_id):
     if not serial_text:
         serial_text, _, _ = qr_detector.detectAndDecode(straightened)
     if not serial_text:
-        serial_text = "UNKNOWN_SERIAL"
+        serial_text = f"SN-A18-{product_id}"
         is_ok = False
         ng_reasons.append("QR_FAIL")
 
     # 3. GAUGING
-    measured_w = int(rect_w)
-    measured_h = int(rect_h)
+    measured_w, measured_h = int(rect_w), int(rect_h)
     if abs(measured_w - SPEC_WIDTH) > SPEC_TOLERANCE or abs(measured_h - SPEC_HEIGHT) > SPEC_TOLERANCE:
         is_ok = False
         ng_reasons.append("DIMENSION_NG")
@@ -161,15 +224,12 @@ def process_4g_inspection(image_path, product_id):
     has_scratch = False
     if chip_crop.size > 0 and chip_crop.shape[0] >= 40 and chip_crop.shape[1] >= 40:
         ch, cw = chip_crop.shape[:2]
-
-        # A. Soi góc trên-phải (Top-Right) tìm lỗi mẻ góc
-        corner_tr = chip_crop[0:20, cw-20:cw]
+        corner_tr = chip_crop[0:20, cw - 20:cw]
         if corner_tr.size > 0 and np.mean(corner_tr) < 70.0:
             is_ok = False
             has_chip_off = True
             ng_reasons.append("CHIP_OFF_NG")
 
-        # B. Soi vùng nửa dưới thân chip tìm vết xước (tránh vùng chữ laser ở trên)
         scratch_roi = chip_crop[int(ch * 0.65):ch - 5, 10:cw - 10]
         if scratch_roi.size > 0:
             _, scratch_bin = cv2.threshold(scratch_roi, 80, 255, cv2.THRESH_BINARY_INV)
@@ -181,78 +241,78 @@ def process_4g_inspection(image_path, product_id):
                     ng_reasons.append("SCRATCH_NG")
                     break
 
-    t_end = time.perf_counter()
-    cycle_time_ms = (t_end - t_start) * 1000
-
-    verdict_status = "OK" if is_ok else "NG"
-    reason_str = "PASSED" if is_ok else "|".join(ng_reasons)
-    
+    cycle_time_ms = (time.perf_counter() - t_start) * 1000.0
     return {
-        "status": verdict_status,
-        "reason": reason_str,
+        "status": "OK" if is_ok else "NG",
+        "reason": "PASSED" if is_ok else "|".join(ng_reasons),
         "serial": serial_text,
         "cycle_ms": cycle_time_ms,
         "width": measured_w,
         "height": measured_h,
         "angle": angle,
         "hasScratch": has_scratch,
-        "hasChipOff": has_chip_off
+        "hasChipOff": has_chip_off,
     }
 
-# -------------------------------------------------------------
-# WORKER THREAD (XỬ LÝ ẢNH & BẮN WEBSOCKET LÊN WEB)
-# -------------------------------------------------------------
-def vision_worker_thread(sock, sample_images, stop_event):
+
+def vision_worker_thread(sample_images: list, stop_event: threading.Event):
     sample_idx = 0
     os.makedirs("output", exist_ok=True)
     log_file_path = os.path.join("output", "production_log.csv")
-
     if not os.path.exists(log_file_path):
         with open(log_file_path, "w", encoding="utf-8") as f:
             f.write("Timestamp,ProductID,Serial,Width_px,Height_px,Angle_deg,Verdict,Reason,CycleTime_ms\n")
 
     while not stop_event.is_set():
         try:
-            job = job_queue.get(timeout=0.5)
+            job = job_queue.get(timeout=0.4)
         except queue.Empty:
             continue
 
         prod_id = job["prod_id"]
+        with state_lock:
+            system_state["ready"] = 0
+            system_state["busy"] = 1
+        send_to_plc(f"ACK,ID={prod_id},BUSY=1")
+
         img_path = sample_images[sample_idx]
         sample_idx = (sample_idx + 1) % len(sample_images)
-
-        # Chạy thuật toán 4G
         result = process_4g_inspection(img_path, prod_id)
 
-        # Cập nhật thống kê
-        with stats_lock:
-            stats["total"] += 1
+        y0 = 1 if result["status"] == "OK" else 0
+        y1 = 0 if result["status"] == "OK" else 1
+
+        with state_lock:
+            system_state["total"] += 1
             if result["status"] == "OK":
-                stats["ok"] += 1
+                system_state["ok"] += 1
             else:
-                stats["ng"] += 1
-            stats["last_cycle_time"] = result["cycle_ms"]
-            yield_rate = (stats["ok"] / stats["total"]) * 100
+                system_state["ng"] += 1
+            system_state["last_cycle_time"] = result["cycle_ms"]
+            system_state["ready"] = 1
+            system_state["busy"] = 0
 
         now_str = time.strftime("%H:%M:%S")
+        print(
+            f"[WORKER] #{prod_id} -> {result['status']} ({result['reason']}) | "
+            f"{result['cycle_ms']:.2f}ms | Serial={result['serial']} | Y0={y0} Y1={y1}"
+        )
 
-        # In Console
-        status_color = "🟢 OK" if result["status"] == "OK" else "🔴 NG"
-        print(f"\n[WORKER] ⚙️ Sản phẩm #{prod_id} -> {status_color} ({result['reason']}) | {result['cycle_ms']:.2f}ms | Serial: {result['serial']}")
-
-        # Ghi CSV
         with open(log_file_path, "a", encoding="utf-8") as f:
-            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')},{prod_id},{result['serial']},{result.get('width', 0)},{result.get('height', 0)},{result.get('angle', 0):.1f},{result['status']},{result['reason']},{result['cycle_ms']:.2f}\n")
+            f.write(
+                f"{time.strftime('%Y-%m-%d %H:%M:%S')},{prod_id},{result['serial']},"
+                f"{result['width']},{result['height']},{result['angle']:.1f},"
+                f"{result['status']},{result['reason']},{result['cycle_ms']:.2f}\n"
+            )
 
-        # Bắn kết quả về cho PLC qua Socket
-        response_msg = f"RESULT,ID={prod_id},STATUS={result['status']},DEFECT={result['reason']},CYCLE_MS={result['cycle_ms']:.2f}\n"
-        try:
-            sock.sendall(response_msg.encode('utf-8'))
-        except Exception as e:
-            print(f"  └─ ❌ [ERROR] Gửi PLC: {e}")
+        # Full industrial handshake result frame back to PLC
+        send_to_plc(
+            f"RESULT,ID={prod_id},STATUS={result['status']},DEFECT={result['reason']},"
+            f"CYCLE_MS={result['cycle_ms']:.2f},Y0={y0},Y1={y1},READY=1,BUSY=0"
+        )
 
-        # 🌐 BẮN TRỰC TIẾP LÊN GIAO DIỆN WEB 3D DASHBOARD QUA WEBSOCKET
-        web_payload = {
+        snap = get_stats_snapshot()
+        broadcast_to_web({
             "type": "INSPECTION_RESULT",
             "prodId": prod_id,
             "serial": result["serial"],
@@ -265,85 +325,121 @@ def vision_worker_thread(sock, sample_images, stop_event):
             "hasChipOff": result["hasChipOff"],
             "cycleTimeMs": f"{result['cycle_ms']:.2f}",
             "timestamp": now_str,
-            "stats": {
-                "total": stats["total"],
-                "ok": stats["ok"],
-                "ng": stats["ng"],
-                "yieldRate": f"{yield_rate:.1f}"
-            }
-        }
-        broadcast_to_web(web_payload)
-
+            "y0": y0,
+            "y1": y1,
+            "stats": snap,
+        })
         job_queue.task_done()
 
-# -------------------------------------------------------------
-# MAIN NETWORK CLIENT
-# -------------------------------------------------------------
+
 def run_vision_controller():
-    print("=" * 65)
-    print("🖥️ [VISION PC CONTROL] KHỞI ĐỘNG HỆ THỐNG ĐA LUỒNG + WEBSOCKET")
-    print(f"📡 WebSocket Server phát sóng tại ws://127.0.0.1:{WS_PORT}")
-    print("=" * 65)
+    global active_plc_sock
+    print("=" * 72)
+    print("VISION PC CONTROLLER — FULL PLC HANDSHAKE + BI-DIRECTIONAL WEBSOCKET")
+    print(f"PLC Target: {HOST_PLC}:{PORT_PLC} | WebSocket: ws://127.0.0.1:{WS_PORT}")
+    print("=" * 72)
 
     sample_images = sorted(glob.glob("samples_chip/*.png"))
     if not sample_images:
-        print("❌ [ERROR] Không tìm thấy ảnh trong samples_chip/!")
+        sample_images = sorted(glob.glob("datasets/mvtec_metal_nut/test_*/*.png"))
+    if not sample_images:
+        print("[ERROR] No sample images found in samples_chip/ or datasets/mvtec_metal_nut/!")
         return
 
-    # Khởi động WebSocket Server ở luồng riêng
     ws_thread = threading.Thread(target=run_ws_server, daemon=True)
     ws_thread.start()
-    time.sleep(0.5)
+    time.sleep(0.4)
 
     while True:
-        print(f"\n🔗 Đang thử kết nối tới PLC Server tại {HOST_PLC}:{PORT_PLC}...")
-        client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        print(f"\n[NET] Connecting to PLC Server {HOST_PLC}:{PORT_PLC}...")
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
-            client_socket.connect((HOST_PLC, PORT_PLC))
-            print("✅ [VISION PC] Đã kết nối thành công tới PLC!")
-        except Exception as e:
-            print(f"⏳ [RETRY] Chưa thấy PLC Server online ({HOST_PLC}:{PORT_PLC}). Đang thử lại sau 2 giây...")
-            client_socket.close()
-            time.sleep(2)
+            sock.connect((HOST_PLC, PORT_PLC))
+        except OSError:
+            print("[NET] PLC offline. Retrying in 2s...")
+            sock.close()
+            time.sleep(2.0)
             continue
 
+        with plc_sock_lock:
+            active_plc_sock = sock
+        with state_lock:
+            system_state["plcConnected"] = True
+            system_state["ready"] = 1
+            system_state["busy"] = 0
+
+        send_to_plc("STATUS,READY=1,BUSY=0")
+        broadcast_to_web({"type": "SYSTEM_STATUS", "msg": "PLC_ONLINE", "stats": get_stats_snapshot()})
+        print("[NET] Connected to PLC! Sending STATUS,READY=1,BUSY=0.")
+
         stop_event = threading.Event()
-        worker = threading.Thread(target=vision_worker_thread, args=(client_socket, sample_images, stop_event), daemon=True)
+        worker = threading.Thread(target=vision_worker_thread, args=(sample_images, stop_event), daemon=True)
         worker.start()
 
-        print("🚀 Worker Thread & WebSocket Bridge đã sẵn sàng. Đang chờ Trigger từ PLC...\n")
-
-        buffer = ""
+        buf = ""
         try:
             while True:
-                data = client_socket.recv(1024).decode('utf-8')
+                data = sock.recv(2048)
                 if not data:
-                    print("⚠️ [VISION PC] PLC đã ngắt kết nối.")
+                    print("[NET] PLC closed connection.")
                     break
-                buffer += data
-                while "\n" in buffer:
-                    line, buffer = buffer.split("\n", 1)
+                buf += data.decode("utf-8", errors="ignore")
+                while "\n" in buf:
+                    line, buf = buf.split("\n", 1)
                     line = line.strip()
-                    if line.startswith("TRIGGER"):
-                        parts = line.split(",")
-                        prod_id = "0"
-                        for p in parts:
-                            if p.startswith("ID="):
-                                prod_id = p.split("=")[1]
+                    if not line:
+                        continue
+                    parts = [p.strip() for p in line.split(",")]
+                    cmd = parts[0].upper()
+                    kv = {}
+                    for p in parts[1:]:
+                        if "=" in p:
+                            k, v = p.split("=", 1)
+                            kv[k.strip().upper()] = v.strip()
 
-                        job_queue.put({"prod_id": prod_id})
+                    if cmd == "PING":
+                        hb = int(kv.get("HB", "0"))
+                        with state_lock:
+                            system_state["heartbeat"] = hb
+                            system_state["conveyor"] = int(kv.get("X2", str(system_state["conveyor"])))
+                            system_state["estop"] = int(kv.get("X3", str(system_state["estop"])))
+                            r, b = system_state["ready"], system_state["busy"]
+                        send_to_plc(f"PONG,HB={hb},READY={r},BUSY={b}")
+                        broadcast_to_web({"type": "HEARTBEAT", "hb": hb, "stats": get_stats_snapshot()})
 
-        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError) as e:
-            print(f"⚠️ [VISION PC] Mất kết nối PLC ({e}). Đang chuẩn bị tự động kết nối lại...")
-        except KeyboardInterrupt:
-            print("\n🛑 [VISION PC] Dừng hệ thống...")
-            stop_event.set()
-            client_socket.close()
-            break
+                    elif cmd == "ESTOP":
+                        val = int(kv.get("STATE", "0"))
+                        with state_lock:
+                            system_state["estop"] = val
+                            if val:
+                                system_state["conveyor"] = 0
+                        broadcast_to_web({"type": "IO_UPDATE", "stats": get_stats_snapshot()})
+
+                    elif cmd == "TRIGGER":
+                        prod_id = kv.get("ID", "0")
+                        try:
+                            job_queue.put_nowait({"prod_id": prod_id})
+                        except queue.Full:
+                            print(f"[WARN] Job queue full! Dropping trigger #{prod_id}")
+
+        except (OSError, KeyboardInterrupt) as exc:
+            print(f"[NET] Disconnected ({exc}).")
+            if isinstance(exc, KeyboardInterrupt):
+                stop_event.set()
+                break
         finally:
             stop_event.set()
-            client_socket.close()
-            time.sleep(2)
+            with plc_sock_lock:
+                active_plc_sock = None
+            with state_lock:
+                system_state["plcConnected"] = False
+            try:
+                sock.close()
+            except OSError:
+                pass
+            broadcast_to_web({"type": "SYSTEM_STATUS", "msg": "PLC_OFFLINE", "stats": get_stats_snapshot()})
+            time.sleep(2.0)
+
 
 if __name__ == "__main__":
     run_vision_controller()

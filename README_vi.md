@@ -22,7 +22,10 @@ Repository này bao gồm mã nguồn thực nghiệm và bộ kiểm thử hi�
   - Tính toán khoảng cách vector ma trận tạo bản đồ nhiệt (Heatmap) khoanh vùng vị trí lỗi.
 - **Ứng dụng Điều khiển C# WPF (`src/PCControlApp`):**
   - Giao diện desktop viết bằng C# .NET 8 WPF theo mô hình MVVM.
-  - Hiển thị luồng kiểm tra ảnh, phán quyết `OK` / `NG`, thống kê tỉ lệ đạt (Yield Rate) và giả lập giao tiếp TCP/IP với PLC.
+  - Hiển thị luồng kiểm tra ảnh, phán quyết `OK` / `NG`, thống kê tỉ lệ đạt (Yield Rate) và client bắt tay PLC qua Socket TCP/IP (`PING/PONG` 1Hz, khóa `READY/BUSY`, `TRIGGER`, `RESULT`, `E-STOP`).
+- **Bộ Mô phỏng 3D Quang học & Trạm PLC Trực quan:**
+  - `lighting_simulator.html`: Bàn thí nghiệm quang học 3D PBR cho 5 chế độ đèn (Backlight, Darkfield 15°, Coaxial 90°, Dome 360°, Coaxial + Dome) kèm ảnh cảm biến CMOS, chế độ so sánh sai đèn, Histogram và Scanline Profile.
+  - `pc_control_dashboard.html`: Mô hình 3D băng chuyền và xi-lanh khí nén đẩy phôi lỗi, tích hợp đèn thanh ghi I/O PLC (`X0–X3`, `Y0–Y3`, `M0`), biểu đồ xung Timing Diagram và cầu WebSocket 2 chiều (`:8765`).
 - **Kiểm thử Chịu tải & Bộ nhớ (`src/VisionBenchmark`):**
   - Chạy kiểm thử liên tục 2.000 chu kỳ để đo độ trễ (Latency) và kiểm chứng việc giải phóng bộ nhớ OpenCV `Mat` không gây rò rỉ RAM.
 
@@ -41,7 +44,7 @@ Machine-Vision/
 ├── notebooks/                 # Jupyter Notebook thử nghiệm thuật toán
 │   └── 05_ai_anomaly_detection_lab.ipynb
 ├── src/
-│   ├── PCControlApp/          # Ứng dụng C# .NET 8 WPF PC Control
+│   ├── PCControlApp/          # Ứng dụng C# .NET 8 WPF PC Control + TCP PLC Client
 │   ├── VisionBenchmark/       # Công cụ benchmark hiệu năng & bộ nhớ (2.000 chu kỳ)
 │   ├── 01_defect_and_dimension_inspector.py
 │   ├── 02_full_4g_pipeline_inspector.py
@@ -49,6 +52,8 @@ Machine-Vision/
 │   ├── 04_vision_pc_controller.py
 │   ├── 05_ai_anomaly_detector_interactive.py
 │   └── 06_mvtec_metal_nut_anomaly_benchmark.py
+├── lighting_simulator.html    # Mô phỏng 3D PBR 5 chế độ đèn & cảm biến CMOS
+├── pc_control_dashboard.html  # Trạm băng chuyền 3D, xi-lanh PLC & Timing Diagram
 ├── LICENSE
 └── README.md
 ```

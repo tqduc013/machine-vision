@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PLC &amp; Vision PC Control — 3D Production Line</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg: #080a0e;
+      --surface: #10141c;
+      --elevated: #161b25;
+      --inset: #0a0d13;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #eef2f7;
+      --dim: #8c98ab;
+      --muted: #596579;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-line: rgba(56, 189, 248, 0.45);
+      --ok: #22c55e;
+      --ng: #ef4444;
+      --warn: #f59e0b;
+      --radius: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.05), transparent 40%),
+        radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+      color: var(--text);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ===== Top Bar ===== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: #141b28;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .brand h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.32);
+    }
+
+    .conn-pill.live {
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .conn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--dim);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus { outline: none; }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .btn-run {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+    .btn-run:hover { background: rgba(34, 197, 94, 0.24); }
+
+    .btn-trig {
+      background: var(--accent-soft);
+      border-color: var(--accent-line);
+      color: #bae6fd;
+    }
+    .btn-trig:hover { background: rgba(56, 189, 248, 0.24); }
+
+    .btn-estop {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn-estop.engaged {
+      background: #dc2626;
+      border-color: #f87171;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+    }
+
+    .speed-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11px;
+      color: var(--dim);
+    }
+
+    .speed-wrap input[type="range"] {
+      -webkit-appearance: none;
+      width: 68px;
+      height: 4px;
+      border-radius: 999px;
+      background: #232b38;
+      cursor: pointer;
+    }
+
+    .speed-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      border: 2px solid var(--accent);
+    }
+
+    /* ===== Balanced Dual Stage ===== */
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1080px) {
+      .stage { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.ng { background: var(--ng); box-shadow: 0 0 8px var(--ng); }
+
+    .mini-tabs { display: inline-flex; gap: 4px; }
+
+    .mini-btn {
+      appearance: none;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      color: var(--dim);
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .mini-btn:hover, .mini-btn.active {
+      color: var(--text);
+      border-color: var(--accent-line);
+      background: var(--accent-soft);
+    }
+
+    /* Left 3D Station */
+    .viewport-3d {
+      position: relative;
+      flex: 1;
+      min-height: 495px;
+      background: #05070b;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    #station3d { width: 100%; height: 100%; cursor: grab; }
+    #station3d:active { cursor: grabbing; }
+
+    .corner-chip {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(8, 10, 14, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .estop-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(127, 29, 29, 0.34);
+      border: 2px solid #ef4444;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .estop-banner.active { display: flex; }
+    .estop-banner span {
+      background: rgba(15, 18, 24, 0.92);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    /* PLC I/O Register LED Panel */
+    .io-bar {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 5px;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    @media (max-width: 720px) {
+      .io-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+
+    .io-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 2px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      transition: all 0.1s ease;
+    }
+
+    .io-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #232b38;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.08s ease;
+    }
+
+    .io-bit {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--dim);
+    }
+
+    .io-lbl {
+      font-size: 8.5px;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+
+    .io-cell.on-cyan .io-led { background: #38bdf8; box-shadow: 0 0 9px #38bdf8; }
+    .io-cell.on-cyan .io-bit { color: #bae6fd; }
+    .io-cell.on-ok .io-led { background: #22c55e; box-shadow: 0 0 9px #22c55e; }
+    .io-cell.on-ok .io-bit { color: #86efac; }
+    .io-cell.on-ng .io-led { background: #ef4444; box-shadow: 0 0 9px #ef4444; }
+    .io-cell.on-ng .io-bit { color: #fca5a5; }
+    .io-cell.on-warn .io-led { background: #f59e0b; box-shadow: 0 0 9px #f59e0b; }
+    .io-cell.on-warn .io-bit { color: #fcd34d; }
+
+    /* Right CMOS + Timing + KPI */
+    .verdict-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+    }
+    .verdict-pill.ok {
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+    .verdict-pill.ng {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .viewport-cmos {
+      position: relative;
+      background: #05070a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+    }
+
+    #cameraCanvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+    /* Timing Oscilloscope */
+    .scope-box {
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scope-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .scope-legend {
+      display: inline-flex;
+      gap: 9px;
+    }
+
+    #timingCanvas {
+      width: 100%;
+      height: 82px;
+      display: block;
+      background: #06080c;
+      border-radius: 4px;
+    }
+
+    /* Compact 5-KPI Row */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .kpi {
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+    }
+
+    .kpi-k {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-v {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    /* Bottom Collapsible PLC Socket Terminal */
+    .term-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .term-head {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .term-latest {
+      font-size: 11.5px;
+      color: var(--dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .term-body {
+      display: none;
+      max-height: 145px;
+      overflow-y: auto;
+      background: #06080c;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 11px;
+      line-height: 1.55;
+      color: #94a3b8;
+    }
+
+    .term-body.open { display: block; }
+    .log-ok { color: #4ade80; }
+    .log-ng { color: #f87171; }
+    .log-sys { color: #38bdf8; }
+    .log-warn { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+
+    <!-- Slim Header & Machine Controls -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="2" y="6" width="20" height="12" rx="2"/>
+            <circle cx="7" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="17" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <h1>PLC Vision Line</h1>
+        <span id="connPill" class="conn-pill mono">
+          <span class="conn-dot"></span>
+          <span id="connText">SIM PLC :5000</span>
+        </span>
+      </div>
+
+      <div class="controls">
+        <button id="btnBelt" class="btn btn-run" onclick="toggleBelt()">
+          <span id="beltText">Đang chạy băng tải</span>
+        </button>
+        <button class="btn btn-trig" onclick="manualTrigger()">Trigger</button>
+        <button id="btnEstop" class="btn btn-estop" onclick="toggleEstop()">E-STOP</button>
+        <div class="speed-wrap mono">
+          <span>SPD</span>
+          <input id="speedSlider" type="range" min="0.5" max="2.2" step="0.1" value="1.1" oninput="onSpeedChange()">
+          <span id="speedVal">1.1x</span>
+        </div>
+        <button class="btn" onclick="resetShift()">Reset</button>
+        <span id="clock" class="mono" style="font-size:11.5px;color:var(--muted);padding:0 4px;">00:00:00</span>
+      </div>
+    </header>
+
+    <!-- Main 50/50 Dual Stage -->
+    <section class="stage">
+
+      <!-- LEFT: Real 3D PBR Conveyor + Sensor + Pneumatic Reject + PLC I/O LEDs -->
+      <article class="card">
+        <div class="card-head">
+          <div class="card-title"><span id="rigLed" class="dot ok"></span> 3D Production Line &amp; Pneumatic Reject</div>
+          <div class="mini-tabs">
+            <button class="mini-btn active" id="vIso" onclick="setView('iso')">3D</button>
+            <button class="mini-btn" id="vSide" onclick="setView('side')">Ngang</button>
+            <button class="mini-btn" id="vTop" onclick="setView('top')">Trên</button>
+            <button class="mini-btn" id="vReject" onclick="setView('reject')">Xi-lanh</button>
+          </div>
+        </div>
+
+        <div class="viewport-3d">
+          <div id="station3d"></div>
+          <div id="estopOverlay" class="estop-banner mono"><span>EMERGENCY STOP ACTIVE (X3=1)</span></div>
+          <div class="corner-chip mono" id="rigHud">X0 SENSOR → 4G CAMERA → Y1 PNEUMATIC REJECT</div>
+        </div>
+
+        <!-- Hardware PLC I/O Register Strip -->
+        <div class="io-bar mono" aria-label="PLC I/O Registers">
+          <div id="io-X0" class="io-cell"><span class="io-led"></span><span class="io-bit">X0</span><span class="io-lbl">SENS</span></div>
+          <div id="io-X1" class="io-cell"><span class="io-led"></span><span class="io-bit">X1</span><span class="io-lbl">TRIG</span></div>
+          <div id="io-X2" class="io-cell on-ok"><span class="io-led"></span><span class="io-bit">X2</span><span class="io-lbl">BELT</span></div>
+          <div id="io-X3" class="io-cell"><span class="io-led"></span><span class="io-bit">X3</span><span class="io-lbl">ESTOP</span></div>
+          <div id="io-Y0" class="io-cell"><span class="io-led"></span><span class="io-bit">Y0</span><span class="io-lbl">PASS</span></div>
+          <div id="io-Y1" class="io-cell"><span class="io-led"></span><span class="io-bit">Y1</span><span class="io-lbl">REJ</span></div>
+          <div id="io-Y2" class="io-cell on-cyan"><span class="io-led"></span><span class="io-bit">Y2</span><span class="io-lbl">RDY</span></div>
+          <div id="io-Y3" class="io-cell"><span class="io-led"></span><span class="io-bit">Y3</span><span class="io-lbl">BUSY</span></div>
+          <div id="io-M0" class="io-cell"><span class="io-led"></span><span class="io-bit">M0</span><span class="io-lbl">HB 1Hz</span></div>
+        </div>
+      </article>
+
+      <!-- RIGHT: Live CMOS 4G Feed + Oscilloscope Timing Diagram + KPIs -->
+      <article class="card">
+        <div class="card-head">
+          <div class="card-title"><span id="camLed" class="dot ok"></span> CMOS 4G Sensor</div>
+          <span id="verdictPill" class="verdict-pill ok mono">PASS • OK</span>
+        </div>
+
+        <div class="viewport-cmos">
+          <canvas id="cameraCanvas" width="640" height="400"></canvas>
+          <div class="corner-chip mono" id="camSpec">SN-A18-1001 • 8.4ms • θ 0.0°</div>
+        </div>
+
+        <!-- Real-Time PLC Handshake Timing Diagram -->
+        <div class="scope-box">
+          <div class="scope-head mono">
+            <span>PLC TIMING DIAGRAM (LIVE)</span>
+            <span class="scope-legend">
+              <span style="color:#38bdf8;">X0/TRIG</span>
+              <span style="color:#f59e0b;">Y3 BUSY</span>
+              <span style="color:#22c55e;">Y0 OK</span>
+              <span style="color:#ef4444;">Y1 REJ</span>
+            </span>
+          </div>
+          <canvas id="timingCanvas" width="520" height="82"></canvas>
+        </div>
+
+        <!-- Compact 5-KPI Strip -->
+        <div class="kpi-row mono">
+          <div class="kpi"><div class="kpi-k">TOTAL</div><div id="kTotal" class="kpi-v">0</div></div>
+          <div class="kpi"><div class="kpi-k">OK</div><div id="kOk" class="kpi-v" style="color:#4ade80;">0</div></div>
+          <div class="kpi"><div class="kpi-k">NG</div><div id="kNg" class="kpi-v" style="color:#f87171;">0</div></div>
+          <div class="kpi"><div class="kpi-k">YIELD</div><div id="kYield" class="kpi-v" style="color:#4ade80;">100%</div></div>
+          <div class="kpi"><div class="kpi-k">CYCLE</div><div id="kCycle" class="kpi-v" style="color:#38bdf8;">0.0ms</div></div>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Collapsible PLC TCP/WS Socket Terminal -->
+    <section class="term-bar">
+      <div class="term-head">
+        <div id="termLatest" class="term-latest mono">[PLC] Ready • TCP :5000 / WS :8765 • Waiting for triggers...</div>
+        <button id="btnLogToggle" class="mini-btn" onclick="toggleLog()">Log PLC ▾</button>
+      </div>
+      <div id="termBody" class="term-body mono"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. PLC & PRODUCTION LINE STATE
+    // =========================================================================
+    const io = { X0: 0, X1: 0, X2: 1, X3: 0, Y0: 0, Y1: 0, Y2: 1, Y3: 0, M0: 0 };
+    let beltRunning = true;
+    let estopActive = false;
+    let beltSpeed = 1.1;
+    let wsConnected = false;
+    let wsSocket = null;
+    let logOpen = false;
+
+    let prodSeq = 1000;
+    let totalCount = 0, okCount = 0, ngCount = 0;
+    let lastCycleMs = 8.4;
+
+    // Timing diagram circular buffer (220 samples)
+    const SCOPE_LEN = 220;
+    const scopeTrig = new Uint8Array(SCOPE_LEN);
+    const scopeBusy = new Uint8Array(SCOPE_LEN);
+    const scopeOk = new Uint8Array(SCOPE_LEN);
+    const scopeRej = new Uint8Array(SCOPE_LEN);
+
+    let currentSample = {
+      id: 1000, serial: "SN-A18-1000", angle: 0, width: 220, height: 140,
+      hasScratch: false, hasChipOff: false, status: "OK", reason: "PASSED", cycleTimeMs: "8.40"
+    };
+
+    // Clock + 1Hz Heartbeat M0
+    setInterval(() => {
+      document.getElementById('clock').innerText = new Date().toTimeString().split(' ')[0];
+      if (!wsConnected) {
+        io.M0 = 1 - io.M0;
+        syncIoLeds();
+      }
+    }, 1000);
+
+    function syncIoLeds() {
+      const setCell = (id, active, cls) => {
+        const el = document.getElementById('io-' + id);
+        if (!el) return;
+        el.className = active ? `io-cell ${cls}` : 'io-cell';
+      };
+      setCell('X0', io.X0, 'on-cyan');
+      setCell('X1', io.X1, 'on-cyan');
+      setCell('X2', io.X2, 'on-ok');
+      setCell('X3', io.X3, 'on-ng');
+      setCell('Y0', io.Y0, 'on-ok');
+      setCell('Y1', io.Y1, 'on-ng');
+      setCell('Y2', io.Y2, 'on-cyan');
+      setCell('Y3', io.Y3, 'on-warn');
+      setCell('M0', io.M0, 'on-cyan');
+    }
+
+    function pushLog(text, level = 'sys') {
+      const ts = new Date().toTimeString().split(' ')[0];
+      const line = `[${ts}] ${text}`;
+      const latest = document.getElementById('termLatest');
+      latest.innerText = line;
+      latest.className = `term-latest mono log-${level}`;
+
+      const body = document.getElementById('termBody');
+      const div = document.createElement('div');
+      div.className = `log-${level}`;
+      div.innerText = line;
+      body.insertBefore(div, body.firstChild);
+      if (body.children.length > 60) body.removeChild(body.lastChild);
+    }
+
+    function updateKpis() {
+      const yld = totalCount > 0 ? (okCount / totalCount) * 100 : 100;
+      document.getElementById('kTotal').innerText = totalCount;
+      document.getElementById('kOk').innerText = okCount;
+      document.getElementById('kNg').innerText = ngCount;
+      const yEl = document.getElementById('kYield');
+      yEl.innerText = `${yld.toFixed(1)}%`;
+      yEl.style.color = yld >= 80 ? '#4ade80' : '#f87171';
+      document.getElementById('kCycle').innerText = `${parseFloat(lastCycleMs).toFixed(1)}ms`;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS 3D PBR CONVEYOR + SENSOR + CAMERA + PNEUMATIC REJECT STATION
+    // =========================================================================
+    const stationEl = document.getElementById('station3d');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06080d);
+    scene.fog = new THREE.FogExp2(0x06080d, 0.036);
+
+    const camera3d = new THREE.PerspectiveCamera(40, 1.2, 0.1, 80);
+    camera3d.position.set(4.8, 3.6, 5.4);
+
+    const renderer3d = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer3d.shadowMap.enabled = true;
+    renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer3d.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3d.toneMappingExposure = 1.0;
+    renderer3d.outputEncoding = THREE.sRGBEncoding;
+    stationEl.appendChild(renderer3d.domElement);
+
+    const controls = new THREE.OrbitControls(camera3d, renderer3d.domElement);
+    controls.target.set(0.2, 0.9, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 14;
+    controls.maxPolarAngle = Math.PI * 0.48;
+
+    // Studio HDR Reflection Map
+    (function buildEnv() {
+      const pmrem = new THREE.PMREMGenerator(renderer3d);
+      pmrem.compileEquirectangularShader();
+      const env = new THREE.Scene();
+      env.background = new THREE.Color(0x070a10);
+      const topBox = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), new THREE.MeshBasicMaterial({ color: 0xa5c4e8, side: THREE.DoubleSide }));
+      topBox.position.set(0, 7, 0); topBox.rotation.x = Math.PI / 2; env.add(topBox);
+      const sideBox = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+      sideBox.position.set(8, 3, 4); sideBox.lookAt(0, 1, 0); env.add(sideBox);
+      scene.environment = pmrem.fromScene(env, 0.04).texture;
+      pmrem.dispose();
+    })();
+
+    scene.add(new THREE.HemisphereLight(0xaac8f0, 0x0b0f18, 0.34));
+    const keyLight = new THREE.DirectionalLight(0xf1f5f9, 0.8);
+    keyLight.position.set(5, 9, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    // Factory floor grid
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.85, metalness: 0.2 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const floorGrid = new THREE.GridHelper(16, 32, 0x1e293b, 0x111722);
+    floorGrid.position.y = 0.005;
+    scene.add(floorGrid);
+
+    // Animated Conveyor Belt Texture
+    function createBeltTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#181e27';
+      g.fillRect(0, 0, 256, 128);
+      for (let x = 0; x < 256; x += 32) {
+        g.fillStyle = '#222a36';
+        g.fillRect(x, 0, 5, 128);
+        g.fillStyle = 'rgba(255,255,255,0.04)';
+        g.fillRect(x + 5, 0, 2, 128);
+      }
+      // Subtle center guide chevrons
+      g.strokeStyle = 'rgba(56,189,248,0.12)';
+      g.lineWidth = 2;
+      for (let x = 16; x < 256; x += 64) {
+        g.beginPath();
+        g.moveTo(x - 6, 52); g.lineTo(x + 6, 64); g.lineTo(x - 6, 76);
+        g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 1);
+      return tex;
+    }
+
+    const beltTex = createBeltTexture();
+    const aluMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.88 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.42, metalness: 0.72 });
+    const gunmetal = new THREE.MeshStandardMaterial({ color: 0x263042, roughness: 0.36, metalness: 0.8 });
+
+    // Conveyor Frame & Legs (X spans -3.8 to +3.8, belt top at Y=0.72)
+    const beltMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 0.14, 1.25),
+      new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.75, metalness: 0.1 })
+    );
+    beltMesh.position.set(0, 0.65, 0);
+    beltMesh.receiveShadow = true;
+    scene.add(beltMesh);
+
+    // Side extruded aluminum rails & legs
+    for (const sz of [-0.67, 0.67]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.22, 0.09), aluMat);
+      rail.position.set(0, 0.64, sz);
+      scene.add(rail);
+      for (const lx of [-3.3, 0, 3.3]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.12), darkMetal);
+        leg.position.set(lx, 0.31, sz);
+        scene.add(leg);
+      }
+    }
+
+    // End rollers
+    const rollers = [];
+    for (const rx of [-3.82, 3.82]) {
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.26, 20), aluMat);
+      r.rotation.x = Math.PI / 2;
+      r.position.set(rx, 0.65, 0);
+      scene.add(r);
+      rollers.push(r);
+    }
+
+    // Vision Gantry Frame at X = -0.55 (Inspection Zone)
+    const VISION_X = -0.55;
+    const REJECT_X = 1.65;
+
+    for (const sz of [-0.82, 0.82]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 0.14), aluMat);
+      post.position.set(VISION_X, 1.18, sz);
+      scene.add(post);
+    }
+    const gantryTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 1.78), aluMat);
+    gantryTop.position.set(VISION_X, 2.35, 0);
+    scene.add(gantryTop);
+
+    // Overhead Industrial Camera + Lens + Ring Light
+    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), darkMetal);
+    camBody.position.set(VISION_X, 2.1, 0);
+    scene.add(camBody);
+
+    const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.32, 24), gunmetal);
+    camLens.position.set(VISION_X, 1.74, 0);
+    scene.add(camLens);
+
+    const strobeMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.6, roughness: 0.2
+    });
+    const ringStrobe = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 12, 32), strobeMat);
+    ringStrobe.rotation.x = Math.PI / 2;
+    ringStrobe.position.set(VISION_X, 1.48, 0);
+    scene.add(ringStrobe);
+
+    const strobeLight = new THREE.SpotLight(0xbae6fd, 0.6, 4.5, Math.PI / 4, 0.5);
+    strobeLight.position.set(VISION_X, 1.5, 0);
+    strobeLight.target.position.set(VISION_X, 0.72, 0);
+    scene.add(strobeLight);
+    scene.add(strobeLight.target);
+
+    // Photoelectric Optical Sensor (X0) with Red Laser Beam right at Vision Zone
+    for (const sz of [-0.74, 0.74]) {
+      const sensBody = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.12), darkMetal);
+      sensBody.position.set(VISION_X, 0.84, sz);
+      scene.add(sensBody);
+    }
+    const laserBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xef4444, transparent: true, opacity: 0.55
+    });
+    const sensorBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.38, 8), laserBeamMat);
+    sensorBeam.rotation.x = Math.PI / 2;
+    sensorBeam.position.set(VISION_X, 0.84, 0);
+    scene.add(sensorBeam);
+
+    // Andon 3-Tier Industrial Stack Light Tower on Gantry Post
+    const towerPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 12), aluMat);
+    towerPole.position.set(VISION_X, 2.7, -0.82);
+    scene.add(towerPole);
+
+    const stackRedMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: 0.08 });
+    const stackAmberMat = new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0.08 });
+    const stackGreenMat = new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 1.4 });
+
+    const stackRed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.13, 18), stackRedMat);
+    stackRed.position.set(VISION_X, 3.16, -0.82); scene.add(stackRed);
+    const stackAmber = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.13, 18), stackAmberMat);
+    stackAmber.position.set(VISION_X, 3.02, -0.82); scene.add(stackAmber);
+    const stackGreen = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.13, 18), stackGreenMat);
+    stackGreen.position.set(VISION_X, 2.88, -0.82); scene.add(stackGreen);
+
+    // Pneumatic Reject Cylinder (Y1) at X = 1.65 (mounted on back Z = -0.95, pushes forward +Z)
+    const cylMount = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.56), darkMetal);
+    cylMount.position.set(REJECT_X, 0.84, -1.04);
+    scene.add(cylMount);
+
+    const cylBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 20), aluMat);
+    cylBarrel.rotation.x = Math.PI / 2;
+    cylBarrel.position.set(REJECT_X, 0.84, -1.02);
+    scene.add(cylBarrel);
+
+    const cylLedMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
+    const cylLed = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 10), cylLedMat);
+    cylLed.position.set(REJECT_X, 1.03, -0.82);
+    scene.add(cylLed);
+
+    const pistonGroup = new THREE.Group();
+    pistonGroup.position.set(REJECT_X, 0.84, -0.68);
+    scene.add(pistonGroup);
+
+    const pistonRod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.038, 0.95, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.12, metalness: 0.96 })
+    );
+    pistonRod.rotation.x = Math.PI / 2;
+    pistonRod.position.z = -0.45;
+    pistonGroup.add(pistonRod);
+
+    const pusherPad = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.16, 0.07),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.3 })
+    );
+    pusherPad.position.z = 0.02;
+    pistonGroup.add(pusherPad);
+
+    // Steel Angled NG Reject Chute + Red NG Bin (Front side Z = +1.35 at X = REJECT_X)
+    const chute = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.05, 0.9),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.8 })
+    );
+    chute.position.set(REJECT_X, 0.48, 1.08);
+    chute.rotation.x = 0.42;
+    scene.add(chute);
+
+    const ngBin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.42, 0.78),
+      new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.55, metalness: 0.2 })
+    );
+    ngBin.position.set(REJECT_X, 0.21, 1.65);
+    scene.add(ngBin);
+
+    // OK Exit Tray (at X = +4.1)
+    const okBin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.38, 1.3),
+      new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.55, metalness: 0.2 })
+    );
+    okBin.position.set(4.32, 0.19, 0);
+    scene.add(okBin);
+
+    // =========================================================================
+    // 3. PHYSICAL 3D PARTS FLOW & PNEUMATIC EJECTION SIMULATION
+    // =========================================================================
+    const activeParts = [];
+    let spawnCooldown = 0.4;
+    let pistonStroke = 0; // 0 = retracted, 1 = extended
+    let pistonTarget = 0;
+    let strobeFlash = 0;
+
+    function createChipMesh(angleDeg) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.06, 0.38),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.88 })
+      );
+      body.castShadow = true;
+      g.add(body);
+      // Dark silicon top die
+      const die = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.025, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.9 })
+      );
+      die.position.y = 0.04;
+      g.add(die);
+      // Status indicator trim (neutral -> turns green OK or red NG after vision)
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0.0 });
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.02, 0.40), trimMat);
+      trim.position.y = -0.025;
+      g.add(trim);
+      g.rotation.y = -(angleDeg * Math.PI) / 180;
+      return { group: g, trimMat };
+    }
+
+    function generateMockInspection() {
+      prodSeq++;
+      const angle = Math.round((Math.random() - 0.5) * 44);
+      const roll = Math.random();
+      let isOk = true, hasScratch = false, hasChipOff = false, reason = "PASSED";
+      if (roll < 0.18) { isOk = false; hasScratch = true; reason = "SCRATCH_NG"; }
+      else if (roll < 0.30) { isOk = false; hasChipOff = true; reason = "CHIP_OFF_NG"; }
+      return {
+        prodId: prodSeq,
+        serial: `SN-A18-${prodSeq}`,
+        width: 220,
+        height: 140,
+        angle,
+        status: isOk ? "OK" : "NG",
+        reason,
+        hasScratch,
+        hasChipOff,
+        cycleTimeMs: (6.8 + Math.random() * 4.4).toFixed(2)
+      };
+    }
+
+    function spawnPartOnBelt(presetInspection = null) {
+      const data = presetInspection || generateMockInspection();
+      const { group, trimMat } = createChipMesh(data.angle);
+      group.position.set(-3.55, 0.76, 0);
+      scene.add(group);
+      activeParts.push({
+        group,
+        trimMat,
+        data,
+        inspected: false,
+        rejected: false,
+        vx: 0, vy: 0, vz: 0,
+        spin: 0
+      });
+    }
+
+    function fireVisionInspection(part) {
+      part.inspected = true;
+      const d = part.data;
+      const isOk = d.status === "OK";
+
+      // Flash Vision Strobe + X0/X1/Y3 Handshake
+      strobeFlash = 1.0;
+      io.X0 = 1; io.X1 = 1; io.Y2 = 0; io.Y3 = 1;
+      syncIoLeds();
+
+      setTimeout(() => {
+        io.X0 = 0; io.X1 = 0; io.Y3 = 0; io.Y2 = 1;
+        if (isOk) { io.Y0 = 1; io.Y1 = 0; }
+        else { io.Y0 = 0; }
+        syncIoLeds();
+        if (isOk) {
+          setTimeout(() => { io.Y0 = 0; syncIoLeds(); }, 180);
+        }
+      }, 110);
+
+      // Update 3D part visual verdict glow
+      if (isOk) {
+        part.trimMat.color.setHex(0x22c55e);
+        part.trimMat.emissive.setHex(0x22c55e);
+        part.trimMat.emissiveIntensity = 0.85;
+      } else {
+        part.trimMat.color.setHex(0xef4444);
+        part.trimMat.emissive.setHex(0xef4444);
+        part.trimMat.emissiveIntensity = 1.1;
+      }
+
+      // Update counters (only locally if standalone; if WS live, Python owns stats!)
+      if (!wsConnected) {
+        totalCount++;
+        if (isOk) okCount++; else ngCount++;
+      }
+      lastCycleMs = d.cycleTimeMs;
+      updateKpis();
+
+      // Update CMOS Sensor display + Header Pill
+      currentSample = d;
+      drawCmosChip(d);
+
+      const pill = document.getElementById('verdictPill');
+      const led = document.getElementById('camLed');
+      if (isOk) {
+        pill.className = 'verdict-pill ok mono';
+        pill.innerText = `PASS • #${d.prodId}`;
+        led.className = 'dot ok';
+        pushLog(`TRIG #${d.prodId} -> 4G (${d.cycleTimeMs}ms, θ=${d.angle}°) -> OK -> PLC Y0=1`, 'ok');
+      } else {
+        pill.className = 'verdict-pill ng mono';
+        pill.innerText = `NG • ${d.reason}`;
+        led.className = 'dot ng';
+        pushLog(`TRIG #${d.prodId} -> 4G (${d.cycleTimeMs}ms, θ=${d.angle}°) -> ${d.reason} -> QUEUE REJECT Y1`, 'ng');
+      }
+      document.getElementById('camSpec').innerText = `${d.serial} • ${d.cycleTimeMs}ms • θ ${d.angle}°`;
+    }
+
+    function firePneumaticReject(part) {
+      part.rejected = true;
+      part.vz = 4.6;
+      part.vy = 0.7;
+      part.vx = 0.25;
+      part.spin = (Math.random() > 0.5 ? 1 : -1) * 5.0;
+
+      pistonTarget = 1;
+      io.Y1 = 1;
+      cylLedMat.color.setHex(0xef4444);
+      stackRedMat.emissiveIntensity = 1.8;
+      syncIoLeds();
+      pushLog(`ACTUATOR [Y1=1] Pneumatic cylinder ejected NG #${part.data.prodId} to Reject Bin`, 'ng');
+
+      setTimeout(() => {
+        pistonTarget = 0;
+        io.Y1 = 0;
+        cylLedMat.color.setHex(0x334155);
+        if (!estopActive) stackRedMat.emissiveIntensity = 0.08;
+        syncIoLeds();
+      }, 240);
+    }
+
+    // =========================================================================
+    // 4. REALISTIC MONOCHROME CMOS 4G SENSOR CANVAS
+    // =========================================================================
+    const camCanvas = document.getElementById('cameraCanvas');
+    const cctx = camCanvas.getContext('2d');
+
+    // Deterministic QR matrix for chip
+    const qrBits = [];
+    for (let r = 0; r < 11; r++) {
+      const row = [];
+      for (let c = 0; c < 11; c++) {
+        const finder = (r < 3 && c < 3) || (r < 3 && c > 7) || (r > 7 && c < 3);
+        row.push(finder ? 1 : ((r * 13 + c * 29 + r * c * 5) % 9 > 4 ? 1 : 0));
+      }
+      qrBits.push(row);
+    }
+
+    function drawCmosChip(s) {
+      const W = 640, H = 400;
+      const bg = cctx.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, 380);
+      bg.addColorStop(0, '#141922');
+      bg.addColorStop(1, '#07090e');
+      cctx.fillStyle = bg;
+      cctx.fillRect(0, 0, W, H);
+
+      // Subtle optical fiducial reticle
+      cctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      cctx.lineWidth = 1;
+      cctx.beginPath();
+      cctx.moveTo(0, H / 2); cctx.lineTo(W, H / 2);
+      cctx.moveTo(W / 2, 0); cctx.lineTo(W / 2, H);
+      cctx.stroke();
+
+      cctx.save();
+      cctx.translate(W / 2, H / 2);
+      cctx.rotate((s.angle * Math.PI) / 180);
+
+      const cw = 276, ch = 176;
+      // Machined silicon package body
+      const grad = cctx.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2);
+      grad.addColorStop(0, '#cfd6e0');
+      grad.addColorStop(0.5, '#dde3eb');
+      grad.addColorStop(1, '#bcc5d1');
+      cctx.fillStyle = grad;
+      cctx.beginPath();
+      cctx.roundRect(-cw / 2, -ch / 2, cw, ch, 8);
+      cctx.fill();
+
+      // Pin-1 fiducial dot
+      cctx.fillStyle = '#1f2633';
+      cctx.beginPath(); cctx.arc(-cw / 2 + 22, -ch / 2 + 22, 6, 0, Math.PI * 2); cctx.fill();
+
+      // Laser etched serial
+      cctx.fillStyle = '#1b222e';
+      cctx.font = '700 15px "JetBrains Mono", monospace';
+      cctx.textAlign = 'center';
+      cctx.fillText('A18 PRO • BGA', 0, -ch / 2 + 34);
+      cctx.font = '500 11px "JetBrains Mono", monospace';
+      cctx.fillText(s.serial || 'SN-A18-1000', 0, -ch / 2 + 52);
+
+      // Laser DataMatrix / QR block
+      const cell = 6.5;
+      const qx = -(11 * cell) / 2, qy = -14;
+      for (let r = 0; r < 11; r++) {
+        for (let c = 0; c < 11; c++) {
+          if (qrBits[r][c]) cctx.fillRect(qx + c * cell, qy + r * cell, cell - 0.6, cell - 0.6);
+        }
+      }
+
+      // Organic micro-scratch if defect
+      if (s.hasScratch) {
+        cctx.save();
+        cctx.strokeStyle = '#ef4444';
+        cctx.lineWidth = 2.6;
+        cctx.shadowColor = '#ef4444';
+        cctx.shadowBlur = 8;
+        cctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40;
+          const sx = -95 + t * 185;
+          const sy = 56 + Math.sin(t * 14) * 5 - t * 12;
+          if (i === 0) cctx.moveTo(sx, sy); else cctx.lineTo(sx, sy);
+        }
+        cctx.stroke();
+        cctx.restore();
+      }
+
+      // Corner chip-off if defect
+      if (s.hasChipOff) {
+        cctx.fillStyle = '#080b10';
+        cctx.beginPath();
+        cctx.moveTo(cw / 2 - 30, -ch / 2 - 1);
+        cctx.lineTo(cw / 2 + 1, -ch / 2 + 30);
+        cctx.lineTo(cw / 2 + 1, -ch / 2 - 1);
+        cctx.closePath();
+        cctx.fill();
+        cctx.strokeStyle = '#ef4444';
+        cctx.lineWidth = 2;
+        cctx.strokeRect(cw / 2 - 36, -ch / 2 - 6, 42, 42);
+      }
+
+      // 4G Oriented Bounding Box & Compact Caliper Measurements
+      const col = s.status === 'OK' ? '#22c55e' : '#ef4444';
+      cctx.strokeStyle = col;
+      cctx.lineWidth = 1.8;
+      cctx.strokeRect(-cw / 2 - 7, -ch / 2 - 7, cw + 14, ch + 14);
+
+      cctx.fillStyle = 'rgba(8, 10, 14, 0.85)';
+      cctx.fillRect(-52, -ch / 2 - 28, 104, 17);
+      cctx.strokeRect(-52, -ch / 2 - 28, 104, 17);
+      cctx.fillStyle = col;
+      cctx.font = '600 10.5px "JetBrains Mono", monospace';
+      cctx.fillText(`22.0×14.0mm`, 0, -ch / 2 - 16);
+
+      cctx.restore();
+    }
+
+    // =========================================================================
+    // 5. LIVE DIGITAL LOGIC OSCILLOSCOPE TIMING DIAGRAM
+    // =========================================================================
+    const timingCanvas = document.getElementById('timingCanvas');
+    const tctx = timingCanvas.getContext('2d');
+
+    function tickTimingScope() {
+      for (let i = 0; i < SCOPE_LEN - 1; i++) {
+        scopeTrig[i] = scopeTrig[i + 1];
+        scopeBusy[i] = scopeBusy[i + 1];
+        scopeOk[i] = scopeOk[i + 1];
+        scopeRej[i] = scopeRej[i + 1];
+      }
+      scopeTrig[SCOPE_LEN - 1] = io.X0 || io.X1 ? 1 : 0;
+      scopeBusy[SCOPE_LEN - 1] = io.Y3;
+      scopeOk[SCOPE_LEN - 1] = io.Y0;
+      scopeRej[SCOPE_LEN - 1] = io.Y1;
+
+      const W = timingCanvas.width, H = timingCanvas.height;
+      tctx.fillStyle = '#06080c';
+      tctx.fillRect(0, 0, W, H);
+
+      // Subtle vertical timing grid
+      tctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      tctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) {
+        tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, H); tctx.stroke();
+      }
+
+      const drawLane = (arr, baseY, amp, color) => {
+        tctx.strokeStyle = color;
+        tctx.lineWidth = 1.6;
+        tctx.beginPath();
+        for (let i = 0; i < SCOPE_LEN; i++) {
+          const x = (i / (SCOPE_LEN - 1)) * W;
+          const y = baseY - arr[i] * amp;
+          if (i === 0) tctx.moveTo(x, y);
+          else {
+            const prevY = baseY - arr[i - 1] * amp;
+            if (prevY !== y) tctx.lineTo(x, prevY); // crisp square-wave vertical edge
+            tctx.lineTo(x, y);
+          }
+        }
+        tctx.stroke();
+      };
+
+      drawLane(scopeTrig, 18, 12, '#38bdf8');
+      drawLane(scopeBusy, 38, 12, '#f59e0b');
+      drawLane(scopeOk, 58, 12, '#22c55e');
+      drawLane(scopeRej, 78, 12, '#ef4444');
+    }
+
+    // =========================================================================
+    // 6. BI-DIRECTIONAL WEBSOCKET CLIENT (ws://127.0.0.1:8765)
+    // =========================================================================
+    function sendWsCommand(obj) {
+      if (wsConnected && wsSocket && wsSocket.readyState === WebSocket.OPEN) {
+        wsSocket.send(JSON.stringify(obj));
+      }
+    }
+
+    function connectWebSocket() {
+      try {
+        const ws = new WebSocket("ws://127.0.0.1:8765");
+        wsSocket = ws;
+
+        ws.onopen = () => {
+          wsConnected = true;
+          const pill = document.getElementById('connPill');
+          pill.className = 'conn-pill live mono';
+          document.getElementById('connText').innerText = 'LIVE PLC+WS :8765';
+          pushLog('Connected to Python PLC+Vision Backend (ws://127.0.0.1:8765)', 'ok');
+        };
+
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.stats) {
+              totalCount = msg.stats.total ?? totalCount;
+              okCount = msg.stats.ok ?? okCount;
+              ngCount = msg.stats.ng ?? ngCount;
+              if (msg.stats.io) {
+                io.X2 = msg.stats.io.X2 ?? io.X2;
+                io.X3 = msg.stats.io.X3 ?? io.X3;
+                io.Y2 = msg.stats.io.Y2 ?? io.Y2;
+                io.Y3 = msg.stats.io.Y3 ?? io.Y3;
+                io.M0 = msg.stats.io.M0 ?? io.M0;
+                syncIoLeds();
+              }
+              updateKpis();
+            }
+            if (msg.type === 'INSPECTION_RESULT') {
+              // Spawn exact physical chip carrying real OpenCV result from Python!
+              spawnPartOnBelt({
+                prodId: msg.prodId,
+                serial: msg.serial,
+                width: msg.width,
+                height: msg.height,
+                angle: msg.angle,
+                status: msg.status,
+                reason: msg.reason,
+                hasScratch: msg.hasScratch,
+                hasChipOff: msg.hasChipOff,
+                cycleTimeMs: msg.cycleTimeMs
+              });
+            }
+          } catch (e) { /* ignore malformed */ }
+        };
+
+        ws.onclose = () => {
+          wsConnected = false;
+          const pill = document.getElementById('connPill');
+          pill.className = 'conn-pill mono';
+          document.getElementById('connText').innerText = 'SIM PLC :5000';
+          setTimeout(connectWebSocket, 3500);
+        };
+
+        ws.onerror = () => ws.close();
+      } catch {
+        setTimeout(connectWebSocket, 3500);
+      }
+    }
+
+    // =========================================================================
+    // 7. USER CONTROLS
+    // =========================================================================
+    function toggleBelt() {
+      if (estopActive) return;
+      beltRunning = !beltRunning;
+      io.X2 = beltRunning ? 1 : 0;
+      const btn = document.getElementById('btnBelt');
+      btn.className = beltRunning ? 'btn btn-run' : 'btn';
+      document.getElementById('beltText').innerText = beltRunning ? 'Đang chạy băng tải' : 'Băng tải tạm dừng';
+      document.getElementById('rigLed').className = beltRunning ? 'dot ok' : 'dot';
+      syncIoLeds();
+      sendWsCommand({ action: 'CONVEYOR', value: beltRunning ? 1 : 0 });
+      pushLog(beltRunning ? 'CONVEYOR STARTED (X2=1)' : 'CONVEYOR PAUSED (X2=0)', 'sys');
+    }
+
+    function manualTrigger() {
+      if (estopActive) {
+        pushLog('BLOCKED: Nhả nút E-STOP trước khi Trigger!', 'warn');
+        return;
+      }
+      if (wsConnected) {
+        sendWsCommand({ action: 'TRIGGER' });
+        pushLog('Sent CMD,TRIGGER to live Python PLC :5000', 'sys');
+      } else {
+        spawnPartOnBelt();
+      }
+    }
+
+    function toggleEstop() {
+      estopActive = !estopActive;
+      io.X3 = estopActive ? 1 : 0;
+      if (estopActive) {
+        beltRunning = false;
+        io.X2 = 0; io.Y0 = 0; io.Y1 = 0;
+        document.getElementById('btnBelt').className = 'btn';
+        document.getElementById('beltText').innerText = 'Băng tải dừng (E-STOP)';
+        document.getElementById('rigLed').className = 'dot ng';
+      } else {
+        beltRunning = true;
+        io.X2 = 1;
+        document.getElementById('btnBelt').className = 'btn btn-run';
+        document.getElementById('beltText').innerText = 'Đang chạy băng tải';
+        document.getElementById('rigLed').className = 'dot ok';
+      }
+      document.getElementById('btnEstop').classList.toggle('engaged', estopActive);
+      document.getElementById('estopOverlay').classList.toggle('active', estopActive);
+      syncIoLeds();
+      sendWsCommand({ action: 'ESTOP', value: estopActive ? 1 : 0 });
+      pushLog(estopActive ? 'EMERGENCY STOP ENGAGED (X3=1) — ALL OUTPUTS HALTED!' : 'E-STOP RELEASED — LINE READY', estopActive ? 'ng' : 'ok');
+    }
+
+    function onSpeedChange() {
+      beltSpeed = parseFloat(document.getElementById('speedSlider').value);
+      document.getElementById('speedVal').innerText = `${beltSpeed.toFixed(1)}x`;
+    }
+
+    function resetShift() {
+      totalCount = 0; okCount = 0; ngCount = 0; lastCycleMs = 0;
+      updateKpis();
+      sendWsCommand({ action: 'RESET_STATS' });
+      pushLog('Shift counters reset to 0.', 'warn');
+    }
+
+    function toggleLog() {
+      logOpen = !logOpen;
+      document.getElementById('termBody').classList.toggle('open', logOpen);
+      document.getElementById('btnLogToggle').innerText = logOpen ? 'Ẩn Log ▴' : 'Log PLC ▾';
+    }
+
+    function setView(v) {
+      ['vIso', 'vSide', 'vTop', 'vReject'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (v === 'iso') {
+        camera3d.position.set(4.8, 3.6, 5.4); controls.target.set(0.2, 0.9, 0);
+        document.getElementById('vIso').classList.add('active');
+      } else if (v === 'side') {
+        camera3d.position.set(0.3, 1.45, 6.8); controls.target.set(0.3, 0.9, 0);
+        document.getElementById('vSide').classList.add('active');
+      } else if (v === 'top') {
+        camera3d.position.set(0.3, 7.6, 1.8); controls.target.set(0.3, 0.7, 0);
+        document.getElementById('vTop').classList.add('active');
+      } else {
+        camera3d.position.set(3.2, 2.3, 3.6); controls.target.set(REJECT_X, 0.65, 0.4);
+        document.getElementById('vReject').classList.add('active');
+      }
+      controls.update();
+    }
+
+    // =========================================================================
+    // 8. MAIN ANIMATION & PHYSICS LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let scopeTick = 0;
+
+    function syncSize() {
+      const w = stationEl.clientWidth, h = stationEl.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+      if (renderer3d.domElement.width !== tw || renderer3d.domElement.height !== th) {
+        camera3d.aspect = w / h;
+        camera3d.updateProjectionMatrix();
+        renderer3d.setSize(w, h, false);
+      }
+    }
+    window.addEventListener('resize', syncSize);
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      syncSize();
+
+      // Andon Stack Tower Light state
+      if (estopActive) {
+        stackRedMat.emissiveIntensity = (Math.sin(now * 0.015) > 0) ? 2.0 : 0.1;
+        stackGreenMat.emissiveIntensity = 0.05;
+        stackAmberMat.emissiveIntensity = 0.05;
+      } else if (!beltRunning) {
+        stackAmberMat.emissiveIntensity = 1.5;
+        stackGreenMat.emissiveIntensity = 0.05;
+      } else {
+        stackAmberMat.emissiveIntensity = 0.06;
+        stackGreenMat.emissiveIntensity = 1.3;
+      }
+
+      // Move conveyor belt texture + rollers + spawn standalone parts
+      const speedUnits = (beltRunning && !estopActive) ? (1.85 * beltSpeed) : 0;
+      if (speedUnits > 0) {
+        beltTex.offset.x -= speedUnits * dt * 0.78;
+        rollers.forEach(r => { r.rotation.z -= speedUnits * dt * 5.0; });
+
+        if (!wsConnected) {
+          spawnCooldown -= dt * beltSpeed;
+          if (spawnCooldown <= 0) {
+            spawnPartOnBelt();
+            spawnCooldown = 1.95;
+          }
+        }
+      }
+
+      // Update parts along conveyor & reject chute physics
+      let beamBroken = false;
+      for (let i = activeParts.length - 1; i >= 0; i--) {
+        const p = activeParts[i];
+        const pos = p.group.position;
+
+        if (!p.rejected) {
+          pos.x += speedUnits * dt;
+
+          // Check photoelectric sensor beam at VISION_X
+          if (Math.abs(pos.x - VISION_X) < 0.28) {
+            beamBroken = true;
+            if (!p.inspected) {
+              fireVisionInspection(p);
+            }
+          }
+
+          // Check pneumatic reject trigger point at REJECT_X
+          if (p.inspected && p.data.status === 'NG' && pos.x >= REJECT_X - 0.05) {
+            firePneumaticReject(p);
+          }
+
+          // OK drop into OK bin at end of conveyor
+          if (pos.x > 3.92) {
+            pos.y -= 3.2 * dt;
+            p.group.rotation.z -= 2.4 * dt;
+            if (pos.y < 0.22) {
+              scene.remove(p.group);
+              activeParts.splice(i, 1);
+            }
+          }
+        } else {
+          // Ejected NG part sliding/falling down chute into NG Reject Bin
+          pos.x += p.vx * dt;
+          pos.y += p.vy * dt;
+          pos.z += p.vz * dt;
+          p.vy -= 9.5 * dt;
+          p.group.rotation.x += p.spin * dt;
+          if (pos.y < 0.25 || pos.z > 1.85) {
+            scene.remove(p.group);
+            activeParts.splice(i, 1);
+          }
+        }
+      }
+
+      // Photoelectric laser beam glow intensity
+      laserBeamMat.opacity = beamBroken ? 0.95 : 0.35;
+      laserBeamMat.color.setHex(beamBroken ? 0xfacc15 : 0xef4444);
+
+      // Smooth pneumatic piston animation
+      pistonStroke += (pistonTarget - pistonStroke) * Math.min(1, dt * 26);
+      pistonGroup.position.z = -0.68 + pistonStroke * 0.85;
+
+      // Vision strobe decay
+      if (strobeFlash > 0) {
+        strobeFlash = Math.max(0, strobeFlash - dt * 5.5);
+      }
+      strobeMat.emissiveIntensity = 0.45 + strobeFlash * 2.4;
+      strobeLight.intensity = 0.5 + strobeFlash * 3.8;
+
+      scopeTick++;
+      if (scopeTick % 2 === 0) tickTimingScope();
+
+      controls.update();
+      renderer3d.render(scene, camera3d);
+      requestAnimationFrame(animate);
+    }
+
+    // Boot
+    syncIoLeds();
+    drawCmosChip(currentSample);
+    connectWebSocket();
+    spawnPartOnBelt();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

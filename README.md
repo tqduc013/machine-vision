@@ -22,7 +22,10 @@ This repository contains experimental implementations and benchmarks for industr
   - Vectorized Euclidean distance calculation generating pixel-level anomaly heatmaps.
 - **PC Control Application (`src/PCControlApp`):**
   - Windows desktop interface built with C# .NET 8 WPF (MVVM architecture).
-  - Real-time image inspection, OK/NG judgment, yield rate tracking, and TCP/IP socket communication with a simulated PLC.
+  - Real-time image inspection, OK/NG judgment, yield rate tracking, and async TCP/IP PLC handshake client (`PING/PONG` 1Hz heartbeat, `READY/BUSY` interlock, `TRIGGER`, `RESULT`, `E-STOP`).
+- **Interactive 3D Optical & PLC Simulators:**
+  - `lighting_simulator.html`: 5-mode PBR 3D optical workbench (Backlight, Darkfield 15°, Coaxial 90°, Dome 360°, Coaxial + Dome) with live monochrome CMOS feed, wrong-light glare comparison, histogram, and scanline profile.
+  - `pc_control_dashboard.html`: 3D conveyor & pneumatic reject digital twin with live PLC I/O register LEDs (`X0–X3`, `Y0–Y3`, `M0`), digital logic timing diagram, and bi-directional WebSocket bridge (`:8765`).
 - **Stress & Memory Benchmark (`src/VisionBenchmark`):**
   - 2,000-cycle continuous endurance test verifying deterministic latency and memory management (`using var Mat` / `BitmapImage.Freeze()`).
 
@@ -41,7 +44,7 @@ Machine-Vision/
 ├── notebooks/                 # R&D Jupyter notebooks
 │   └── 05_ai_anomaly_detection_lab.ipynb
 ├── src/
-│   ├── PCControlApp/          # C# .NET 8 WPF PC Control application
+│   ├── PCControlApp/          # C# .NET 8 WPF PC Control application + TCP PLC client
 │   ├── VisionBenchmark/       # C# 2,000-cycle endurance & memory benchmark
 │   ├── 01_defect_and_dimension_inspector.py
 │   ├── 02_full_4g_pipeline_inspector.py
@@ -49,6 +52,8 @@ Machine-Vision/
 │   ├── 04_vision_pc_controller.py
 │   ├── 05_ai_anomaly_detector_interactive.py
 │   └── 06_mvtec_metal_nut_anomaly_benchmark.py
+├── lighting_simulator.html    # 3D PBR 5-mode optical lighting & CMOS simulator
+├── pc_control_dashboard.html  # 3D PLC conveyor, pneumatic reject & timing dashboard
 ├── LICENSE
 └── README.md
 ```
