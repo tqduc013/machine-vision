@@ -1,0 +1,147 @@
+:root {
+  --paper: #f5f8f3;
+  --ink: #11281e;
+  --line: #cbd7ce;
+  --muted: #475c51;
+  --accent: #097347;
+  --leaf: #72ec98;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, figure, dl, dd { margin: 0 }
+a { text-decoration: none; color: inherit }
+a:hover { text-decoration: underline; text-underline-offset: 5px }
+button, select, input { cursor: pointer; font: inherit; color: inherit }
+:focus-visible { outline: 3px solid #29b864; outline-offset: 3px }
+.shell { width: min(1180px, 90%); margin-inline: auto }
+header, nav, .brand, .launch, .eyebrow, .links, footer, .view-head, figcaption, .control label, h3 {
+  display: flex;
+  align-items: center;
+}
+header, footer, .view-head, .control label, h3 { justify-content: space-between }
+header, footer { font-size: 15px; font-weight: 600; padding: 24px 0; gap: 16px }
+header { border-bottom: 1px solid var(--line) }
+.brand { font-size: 20px; letter-spacing: -.6px; gap: 13px }
+.mark, .corners {
+  --corner: linear-gradient(currentColor 0 0);
+  background:
+    var(--corner) top left, var(--corner) top right, var(--corner) bottom left, var(--corner) bottom right,
+    var(--corner) top left, var(--corner) top right, var(--corner) bottom left, var(--corner) bottom right;
+  background-size: 30% 3px, 30% 3px, 30% 3px, 30% 3px, 3px 30%, 3px 30%, 3px 30%, 3px 30%;
+  background-repeat: no-repeat;
+}
+.mark { width: 32px; height: 32px; display: grid; place-items: center }
+.mark::before, .signal { content: ""; width: 12px; height: 12px; background: var(--accent); border-radius: 50% }
+nav { gap: clamp(18px,3vw,48px) }
+.github { border: 1px solid #aaa; border-radius: 6px; padding: 8px 16px }
+.hero, .workbenches, .report {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 44px;
+}
+.hero { padding: 54px 0 64px; align-items: center; row-gap: 32px }
+.eyebrow, .stack, dt, caption, .view-head, figcaption, .control label {
+  font: 600 12px/1.45 var(--mono);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.eyebrow { gap: 10px }
+.signal { border-radius: 1px; width: 20px; height: 3px }
+h1, h2, h3 { letter-spacing: -.06em; line-height: 1.03; font-weight: 650 }
+h1 { font-size: clamp(45px,5.5vw,74px); margin: 24px 0; line-height: 1.05 }
+h1 span { color: var(--accent) }
+h3 span, .dark .eyebrow { color: var(--leaf) }
+.lead { font-size: clamp(17px,1.4vw,20px); max-width: 450px; color: var(--muted) }
+.launch { gap: 12px; margin: 32px 0 22px }
+.launch a {
+  padding: 14px 19px;
+  font-weight: 650;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  display: flex;
+  gap: 28px;
+}
+.launch a:first-child { background: var(--leaf); border-color: #40ce76 }
+.launch a:hover, .github:hover { background: var(--ink); color: white; border-color: var(--ink); text-decoration: none }
+.stack { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted) }
+.viewer { background: #17181c; color: #eee; border-radius: 10px; overflow: hidden }
+.view-head, figcaption { padding: 12px 19px; gap: 10px; letter-spacing: .035em }
+.stage { position: relative; display: grid; place-items: center }
+.specimen { width: min(72%,375px); position: relative }
+.specimen img, .workbenches img { display: block; width: 100%; height: auto }
+.specimen img { mask-image: radial-gradient(circle,black 66%,transparent 73%) }
+.specimen canvas { position: absolute; inset: .78%; width: 98.44%; height: 98.44% }
+.corners {
+  position: absolute; inset: 4% 8%; color: var(--leaf); pointer-events: none;
+  background-size: 19px 2px,19px 2px,19px 2px,19px 2px,2px 19px,2px 19px,2px 19px,2px 19px;
+}
+figcaption { justify-content: center }
+.viewer button, select { background: #25272b; border: 1px solid #55585d; padding: 7px 10px; border-radius: 4px }
+.viewer button:hover, .viewer button[aria-pressed="true"] { background: var(--leaf); color: var(--ink); border-color: var(--leaf) }
+figcaption button { font-size: 18px; line-height: 20px }
+figcaption label { color: #babcc0 }
+.analysis, .hint { grid-column: 1/-1 }
+.analysis { display: grid; grid-template-columns: 26% 1fr; border-block: 1px solid var(--line); padding: 23px 0; align-items: center }
+.control { padding-right: 12% }
+.control output { font-size: 18px; letter-spacing: 0 }
+input { width: 100%; margin: 10px 0 0; accent-color: var(--accent) }
+dl { display: grid; grid-template-columns: repeat(4,1fr) }
+dl div { border-left: 1px solid var(--line); padding-left: 14% }
+dt, caption { color: var(--muted); margin-bottom: 5px }
+dd { font: 600 26px/1.2 var(--mono); letter-spacing: -.05em }
+dd small { color: var(--muted); font-size: 15px }
+.pass { color: var(--accent) }
+.reject { color: #bc2346 }
+.hint { color: var(--muted); margin-top: -16px; font-size: 15px }
+.dark { background: var(--ink); color: #fafafa }
+.dark, .report { padding-block: 76px }
+h2 { font-size: clamp(36px,4vw,54px); margin: 16px 0 34px }
+h3 { font-size: 29px; margin: 24px 0 12px; letter-spacing: -.04em }
+.workbenches a:hover { text-decoration: none }
+.workbenches img { border: 1px solid #48494c; border-radius: 7px }
+.workbenches a:hover img { border-color: var(--leaf) }
+.workbenches p { color: #c2c4c8 }
+.report { align-items: center }
+.report p:not(.eyebrow) { margin-bottom: 16px; max-width: 50ch; color: var(--muted) }
+.links { gap: 24px; font-weight: 600; flex-wrap: wrap }
+table { border-collapse: collapse; width: 100%; font: 16px var(--mono) }
+caption, th { text-align: left }
+th, td { border-bottom: 1px solid var(--line); padding: 16px 0 }
+td:first-of-type { width: 62%; padding-inline: 5% }
+td:last-child { text-align: right }
+meter { width: 100%; height: 20px }
+meter::-webkit-meter-optimum-value { background: var(--accent) }
+meter::-moz-meter-bar { background: var(--accent) }
+footer { border-top: 1px solid var(--line); font-size: 14px }
+@media (max-width: 950px) {
+  .hero, .report, .workbenches { gap: 28px }
+  .analysis { grid-template-columns: 1fr; gap: 16px }
+  .control { padding: 0 }
+  dl div { padding-left: 8% }
+  dl div:first-child { border: 0; padding-left: 0 }
+  .launch a { gap: 12px; padding: 12px }
+  .specimen { width: 88% }
+  .corners { inset: 4% }
+}
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; padding-block: 16px }
+  nav { order: 3; width: 100%; justify-content: space-between; font-size: 14px }
+  .brand { font-size: 17px; gap: 8px }
+  .github { padding: 6px 10px }
+  .hero, .workbenches, .report { grid-template-columns: 1fr }
+  .hero, .dark, .report { padding-block: 40px }
+  h1 { font-size: clamp(38px,10.6vw,64px); margin-block: 16px }
+  .launch { margin: 22px 0 14px }
+  .launch a { flex: 1; font-size: 14px; justify-content: space-between; gap: 4px }
+  .stack { font-size: 11px }
+  .specimen { max-width: 360px }
+  .analysis { padding: 18px 0 }
+  dl { grid-template-columns: repeat(2,1fr); gap: 18px 0 }
+  dl div:nth-child(odd) { padding: 0; border: none }
+  .view-head, figcaption { padding: 10px; gap: 6px; font-size: 11px }
+  td:first-of-type { width: 50% }
+  footer { flex-wrap: wrap }
+}

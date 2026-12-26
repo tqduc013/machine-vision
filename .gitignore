@@ -39,6 +39,7 @@ samples_chip/
 scripts/
 *.mp4
 *.html
+!/index.html
 !lighting_simulator.html
 !pc_control_dashboard.html
 src/download_pcb_dataset.py

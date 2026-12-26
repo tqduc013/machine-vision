@@ -2,7 +2,9 @@
 
 Dự án nghiên cứu và mô phỏng hệ thống Kiểm tra Quang học Tự động (AOI) kết hợp giao diện điều khiển máy tính công nghiệp (PC Control), xây dựng bằng **C# (.NET 8 WPF, OpenCvSharp4, ONNX Runtime)** và **Python (OpenCV, NumPy)**.
 
-**Ngôn ngữ:** [English](README.md) | [Tiếng Việt](README_vi.md)
+[Mở portfolio](https://tqduc013.github.io/machine-vision/) · [Lighting Lab](https://tqduc013.github.io/machine-vision/lighting_simulator.html) · [PLC Station](https://tqduc013.github.io/machine-vision/pc_control_dashboard.html) · [English](README.md)
+
+Thử chỉnh ngưỡng loại sản phẩm trên 75 ảnh MVTec AD Metal Nut. Bật Heatmap để xem vùng ảnh khác biệt so với 20 mẫu chuẩn và theo dõi số sản phẩm bị loại nhầm hoặc bỏ sót lỗi. Trang dùng điểm tính sẵn bằng Python từ độ sáng, gradient và độ bão hòa màu.
 
 ![MVTec AD Metal Nut Anomaly Benchmark](docs/mvtec_metal_nut_anomaly_benchmark.png)
 
@@ -27,7 +29,7 @@ Repository này bao gồm mã nguồn thực nghiệm và bộ kiểm thử hi�
   - `lighting_simulator.html`: Bàn thí nghiệm quang học 3D PBR cho 5 chế độ đèn (Backlight, Darkfield 15°, Coaxial 90°, Dome 360°, Coaxial + Dome) kèm ảnh cảm biến CMOS, chế độ so sánh sai đèn, Histogram và Scanline Profile.
   - `pc_control_dashboard.html`: Mô hình 3D băng chuyền và xi-lanh khí nén đẩy phôi lỗi, tích hợp đèn thanh ghi I/O PLC (`X0–X3`, `Y0–Y3`, `M0`), biểu đồ xung Timing Diagram và cầu WebSocket 2 chiều (`:8765`).
 - **Kiểm thử Chịu tải & Bộ nhớ (`src/VisionBenchmark`):**
-  - Chạy kiểm thử liên tục 2.000 chu kỳ để đo độ trễ (Latency) và kiểm chứng việc giải phóng bộ nhớ OpenCV `Mat` không gây rò rỉ RAM.
+  - Chạy liên tục 2.000 chu kỳ để đo độ trễ xử lý ảnh và theo dõi bộ nhớ tiến trình.
 
 ---
 
@@ -103,8 +105,8 @@ Kết quả thực nghiệm qua 2.000 chu kỳ kiểm tra liên tiếp (chi ti�
 | **Tổng số chu kỳ** | 2.000 chu kỳ | Hoàn thành trong 61.98 giây |
 | **Thông lượng (Throughput)** | 32.3 FPS (~1.936 PPM) | Chạy trực tiếp trên CPU |
 | **Thời gian xử lý trung bình** | 30.96 ms / ảnh | Bao gồm toàn bộ quy trình xử lý |
-| **Độ trễ P99** | 41.50 ms | Đảm bảo đồng bộ tín hiệu PLC |
-| **Mức tiêu thụ RAM** | Ổn định ở ~59.5 MB | Không rò rỉ bộ nhớ (Zero Memory Leak) |
+| **Độ trễ P99** | 41.50 ms | Vượt mục tiêu 35 ms của dự án |
+| **Bộ nhớ tiến trình** | Tăng 21.23 MB | Vượt mục tiêu tăng tối đa 15 MB trong lần đo |
 
 ---
 

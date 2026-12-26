@@ -2,7 +2,7 @@
 
 An automated optical inspection (AOI) prototype by **Trần Quang Đức**. It combines an OpenCV inspection pipeline, a C# operator station, and a simulated PLC conveyor that routes failed parts to a reject bin.
 
-[Tiếng Việt](README_vi.md) · [Run locally](#run-locally) · [Benchmark](#benchmark)
+[Interactive portfolio](https://tqduc013.github.io/machine-vision/) · [Tiếng Việt](README_vi.md) · [Run locally](#run-locally) · [Benchmark](#benchmark)
 
 ## Interactive 3D workbenches
 
@@ -10,8 +10,14 @@ Two Three.js browser demos with a Blender 4.x inspired workspace, adjustable cam
 
 | Optical Lighting Lab | PLC Inspection Station |
 | --- | --- |
-| [![Optical workbench and monochrome sensor feed](docs/lighting-lab.webp)](lighting_simulator.html) | [![Conveyor, camera feed, and PLC I/O panel](docs/plc-station.webp)](pc_control_dashboard.html) |
+| [![Optical workbench and monochrome sensor feed](docs/lighting-lab.webp)](https://tqduc013.github.io/machine-vision/lighting_simulator.html) | [![Conveyor, camera feed, and PLC I/O panel](docs/plc-station.webp)](https://tqduc013.github.io/machine-vision/pc_control_dashboard.html) |
 | Compare backlight, darkfield, coaxial, dome, and hybrid lighting. Try the wrong-light preset and watch the simulated camera image, histogram, and scanline profile change. | Run the conveyor, trigger an inspection, and follow the OK/NG decision, I/O transitions, and pneumatic reject sequence. Toggle the simulated emergency stop to see the interlock. |
+
+## Inspection playground
+
+Try the [Metal Nut viewer](https://tqduc013.github.io/machine-vision/#inspection). Turn on the heatmap and adjust the rejection threshold to see how many good parts get rejected and how many defects slip through. The slider starts at an illustrative threshold of 0.480.
+
+The viewer uses precomputed [Python scores](src/06_mvtec_metal_nut_anomaly_benchmark.py) from 20 reference images and 75 test images. Each patch combines grayscale, gradient and saturation features. The image score averages the 13 largest nearest-neighbor distances across 441 patches. The heatmap shows local differences, including normal variation along edges.
 
 ## Engineering highlights
 
@@ -32,7 +38,14 @@ Run these commands from the repository root.
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [Lighting Lab](http://127.0.0.1:8000/lighting_simulator.html) or [PLC Station](http://127.0.0.1:8000/pc_control_dashboard.html). Use a WebGL browser with internet access to load Three.js from the CDN. The PLC Station runs as a standalone simulation and can also connect to the local Python controller.
+Open the [local portfolio](http://127.0.0.1:8000/). The 3D simulators need WebGL and internet access to load Three.js from the CDN. The public PLC Station runs in simulation mode. The local version can connect to the Python controller.
+
+To regenerate the viewer scores after changing the dataset or feature extraction, run
+
+```sh
+python -m pip install opencv-python numpy matplotlib
+python src/06_mvtec_metal_nut_anomaly_benchmark.py --portfolio
+```
 
 ### PLC handshake with the Python controller
 

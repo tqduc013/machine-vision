@@ -25,7 +25,7 @@
       --b-muted: #787878;
       --b-blue: #4772b3;
       --b-blue-bright: #5680c2;
-      --b-orange: #e87d0d;
+      --b-accent: #72ec98;
       --b-ok: #4cc36b;
       --b-ng: #e05252;
       --b-warn: #e5a02c;
@@ -82,7 +82,7 @@
       align-items: center;
       gap: 6px;
       padding-right: 8px;
-      color: var(--b-orange);
+      color: var(--b-accent);
       font-weight: 700;
       font-size: 12px;
       letter-spacing: -0.01em;
@@ -796,6 +796,7 @@
     ::-webkit-scrollbar-thumb { background: #464646; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #5a5a5a; }
   </style>
+  <link rel="stylesheet" href="workbench.css">
 </head>
 <body>
   <div class="blender-app">
@@ -805,18 +806,15 @@
       <div class="b-topbar-left">
         <div class="b-logo">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <circle cx="13" cy="13" r="6.5" stroke="#e87d0d" stroke-width="2.4"/>
+            <circle cx="13" cy="13" r="6.5" stroke="var(--b-accent)" stroke-width="2.4"/>
             <circle cx="13" cy="13" r="2.6" fill="#4772b3"/>
-            <path d="M5 10l5.5 0M6.5 16l3.2-2.2M8.5 6.5l4 3" stroke="#e87d0d" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M5 10l5.5 0M6.5 16l3.2-2.2M8.5 6.5l4 3" stroke="var(--b-accent)" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
           <span>OptiBlend</span>
         </div>
-        <span class="b-menu-item">File</span>
-        <span class="b-menu-item">Edit</span>
-        <span class="b-menu-item">Render</span>
-        <span class="b-menu-item">Window</span>
         <div class="b-divider"></div>
         <nav class="b-workspaces" aria-label="Workspaces">
+          <a href="./" class="b-ws-tab">← Portfolio</a>
           <a href="lighting_simulator.html" class="b-ws-tab">Lighting Lab</a>
           <a href="pc_control_dashboard.html" class="b-ws-tab active">PLC Station</a>
         </nav>
@@ -977,14 +975,14 @@
         <section class="b-editor">
           <div class="b-ed-header">
             <div class="b-ed-icon">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e87d0d" stroke-width="2"><path d="M3 6h18M8 12h13M8 18h13"/></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M3 6h18M8 12h13M8 18h13"/></svg>
               <span>Scene Collection</span>
             </div>
           </div>
           <div class="b-outliner-list">
             <div class="b-tree-row selected">
               <span class="b-tree-name">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e87d0d" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span>PLC_Station_01</span>
               </span>
             </div>
@@ -1018,7 +1016,7 @@
             </div>
             <div id="row-parts" class="b-tree-row indent" onclick="toggleLayer('parts')">
               <span class="b-tree-name">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e87d0d" stroke-width="2"><polygon points="12 3 21 19 3 19"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><polygon points="12 3 21 19 3 19"/></svg>
                 <span>IC_Parts_Stream</span>
               </span>
               <button type="button" id="eye-parts" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('parts')" title="Ẩn/Hiện Luồng Chip trên băng tải"></button>
@@ -2180,7 +2178,12 @@
     onSpeedChange();
     drawCmosChip(currentSample);
     pushLog('PLC Ready • TCP :5000 / WS :8765 • Waiting triggers...', 'sys');
-    connectWebSocket();
+    // Only a local workbench can send commands to the Python controller.
+    if (location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
+      connectWebSocket();
+    } else {
+      document.getElementById('connText').textContent = 'Simulation';
+    }
     spawnPartOnBelt();
     requestAnimationFrame(animate);
   </script>

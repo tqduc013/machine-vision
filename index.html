@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine Vision &amp; PC Control — Trần Quang Đức</title>
+  <meta name="description" content="Explore industrial lighting, simulate a PLC inspection line and evaluate anomaly detection on 75 MVTec AD Metal Nut images.">
+  <link rel="stylesheet" href="portfolio.css">
+  <script defer src="inspection.js"></script>
+</head>
+<body>
+  <header class="shell">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Trần Quang Đức</a>
+    <nav aria-label="Portfolio">
+      <a href="#simulators">Simulators</a>
+      <a href="#inspection">Inspection</a>
+      <a href="#performance">Performance</a>
+    </nav>
+    <a class="github" href="https://github.com/tqduc013/machine-vision">GitHub ↗</a>
+  </header>
+  <main>
+    <section class="shell hero" aria-labelledby="title">
+      <div class="intro">
+        <p class="eyebrow"><span class="signal"></span>Automated optical inspection</p>
+        <h1 id="title">Machine Vision<br><span>&amp;</span> PC Control</h1>
+        <p class="lead">Explore how light reveals defects, how an inspection algorithm flags a part, and how a PLC routes it down the line.</p>
+        <div class="launch">
+          <a href="lighting_simulator.html">Lighting Lab <span>↗</span></a>
+          <a href="pc_control_dashboard.html">PLC Station <span>↗</span></a>
+        </div>
+        <p class="stack">C# / .NET 8 &nbsp; · &nbsp; OpenCV &nbsp; · &nbsp; Python &nbsp; · &nbsp; Three.js</p>
+      </div>
+      <figure class="viewer" id="inspection">
+        <div class="view-head">
+          <span>MVTec AD &nbsp;/&nbsp; Metal Nut</span>
+          <button type="button" id="heat" aria-pressed="false" disabled>Heatmap</button>
+        </div>
+        <div class="stage">
+          <div class="specimen">
+            <img id="sample" src="datasets/mvtec_metal_nut/test_scratch/000_000.png" width="700" height="700" alt="Metal nut with a scratched surface">
+            <canvas id="overlay" width="21" height="21" hidden aria-hidden="true"></canvas>
+          </div>
+          <span class="corners" aria-hidden="true"></span>
+        </div>
+        <figcaption>
+          <button type="button" id="prev" aria-label="Previous sample" disabled>←</button>
+          <label for="pick">Sample</label>
+          <select id="pick" disabled><option>Scratch 01</option></select>
+          <button type="button" id="next" aria-label="Next sample" disabled>→</button>
+        </figcaption>
+      </figure>
+      <div class="analysis">
+        <div class="control">
+          <label for="threshold">Reject threshold <output id="limit" for="threshold">0.480</output></label>
+          <input id="threshold" type="range" min="0.35" max="0.65" step="0.001" value="0.48" disabled>
+        </div>
+        <dl aria-live="polite">
+          <div><dt>Sample score</dt><dd id="score">—</dd></div>
+          <div><dt>Decision</dt><dd id="decision">—</dd></div>
+          <div><dt>False rejects</dt><dd id="fp">—</dd></div>
+          <div><dt>Missed defects</dt><dd id="fn">—</dd></div>
+        </dl>
+      </div>
+      <p id="explain" class="hint">Loading patch scores…</p>
+      <noscript>Enable JavaScript to explore inspection results and open the 3D simulations.</noscript>
+    </section>
+    <section class="dark" id="simulators" aria-labelledby="tools">
+      <div class="shell">
+        <p class="eyebrow">Interactive 3D</p>
+        <h2 id="tools">Simulation workbenches</h2>
+        <div class="workbenches">
+          <a href="lighting_simulator.html">
+            <img src="docs/lighting-lab.webp" width="1440" height="1000" loading="lazy" alt="3D camera rig and simulated monochrome sensor">
+            <h3>Lighting Lab <span>↗</span></h3>
+            <p>Switch between five lighting setups. Adjust exposure and compare the histogram and scanline under glare.</p>
+          </a>
+          <a href="pc_control_dashboard.html">
+            <img src="docs/plc-station.webp" width="1440" height="1000" loading="lazy" alt="Simulated conveyor with inspection camera and PLC registers">
+            <h3>PLC Station <span>↗</span></h3>
+            <p>Trigger an inspection, track the PLC signals and watch the pneumatic reject mechanism sort failed parts.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section class="shell report" id="performance" aria-labelledby="benchmark">
+      <div>
+        <p class="eyebrow">Engineering report</p>
+        <h2 id="benchmark">Inspection latency</h2>
+        <p>The C# OpenCV inspector processed 2,000 local Metal Nut images in 61.98 seconds, averaging 32.3 frames per second. Timing covers image inspection and disposal of the annotated output.</p>
+        <p>Mean latency exceeded the 25 ms target. The slowest 1% also exceeded the 35 ms P99 target. Camera capture and PLC communication require separate timing tests.</p>
+        <div class="links">
+          <a href="https://github.com/tqduc013/machine-vision/blob/main/docs/STRESS_TEST_REPORT.md">Full report ↗</a>
+          <a href="https://github.com/tqduc013/machine-vision/tree/main/src/PCControlApp">WPF application ↗</a>
+        </div>
+      </div>
+      <table>
+        <caption>Cycle time in milliseconds</caption>
+        <tbody>
+          <tr><th scope="row">Mean</th><td><meter min="0" max="75" value="30.96"></meter></td><td>30.96</td></tr>
+          <tr><th scope="row">Median</th><td><meter min="0" max="75" value="31.29"></meter></td><td>31.29</td></tr>
+          <tr><th scope="row">P95</th><td><meter min="0" max="75" value="36.42"></meter></td><td>36.42</td></tr>
+          <tr><th scope="row">P99</th><td><meter min="0" max="75" value="41.50"></meter></td><td>41.50</td></tr>
+          <tr><th scope="row">Maximum</th><td><meter min="0" max="75" value="72.85"></meter></td><td>72.85</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <footer class="shell"><span>Trần Quang Đức</span><a href="https://github.com/tqduc013/machine-vision/blob/main/src/06_mvtec_metal_nut_anomaly_benchmark.py">Anomaly scoring code ↗</a></footer>
+</body>
+</html>

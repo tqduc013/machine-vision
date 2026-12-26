@@ -27,7 +27,7 @@
       --b-muted: #787878;
       --b-blue: #4772b3;
       --b-blue-bright: #5680c2;
-      --b-orange: #e87d0d;
+      --b-accent: #72ec98;
       --b-ok: #4cc36b;
       --b-ng: #e05252;
       --b-red-axis: #e54c5e;
@@ -86,7 +86,7 @@
       align-items: center;
       gap: 6px;
       padding-right: 8px;
-      color: var(--b-orange);
+      color: var(--b-accent);
       font-weight: 700;
       font-size: 12px;
       letter-spacing: -0.01em;
@@ -337,7 +337,7 @@
     }
     .b-tool:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
     .b-tool.active { background: var(--b-blue); color: #fff; }
-    .b-tool.orange { background: var(--b-orange); color: #fff; }
+    .b-tool.warning { background: #ad2144; color: #fff; }
 
     /* Interactive Blender 3D Axis Navigation Gizmo (Top-Right) */
     #axisGizmo {
@@ -713,6 +713,7 @@
     ::-webkit-scrollbar-thumb { background: #464646; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #5a5a5a; }
   </style>
+  <link rel="stylesheet" href="workbench.css">
 </head>
 <body>
   <div class="blender-app">
@@ -722,18 +723,15 @@
       <div class="b-topbar-left">
         <div class="b-logo">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <circle cx="13" cy="13" r="6.5" stroke="#e87d0d" stroke-width="2.4"/>
+            <circle cx="13" cy="13" r="6.5" stroke="var(--b-accent)" stroke-width="2.4"/>
             <circle cx="13" cy="13" r="2.6" fill="#4772b3"/>
-            <path d="M5 10l5.5 0M6.5 16l3.2-2.2M8.5 6.5l4 3" stroke="#e87d0d" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M5 10l5.5 0M6.5 16l3.2-2.2M8.5 6.5l4 3" stroke="var(--b-accent)" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
           <span>OptiBlend</span>
         </div>
-        <span class="b-menu-item">File</span>
-        <span class="b-menu-item">Edit</span>
-        <span class="b-menu-item">Render</span>
-        <span class="b-menu-item">Window</span>
         <div class="b-divider"></div>
         <nav class="b-workspaces" aria-label="Workspaces">
+          <a href="./" class="b-ws-tab">← Portfolio</a>
           <a href="lighting_simulator.html" class="b-ws-tab active">Lighting Lab</a>
           <a href="pc_control_dashboard.html" class="b-ws-tab">PLC Station</a>
         </nav>
@@ -741,7 +739,7 @@
 
       <div class="b-topbar-right mono">
         <div class="b-scene-pill">
-          <span style="color:#e87d0d;">●</span>
+          <span style="color:var(--b-accent);">●</span>
           <span id="topSceneName">Scene: 01_Backlight</span>
         </div>
         <div class="b-scene-pill">Three.js PBR</div>
@@ -890,14 +888,14 @@
         <section class="b-editor">
           <div class="b-ed-header">
             <div class="b-ed-icon">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e87d0d" stroke-width="2"><path d="M3 6h18M8 12h13M8 18h13"/></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M3 6h18M8 12h13M8 18h13"/></svg>
               <span>Scene Collection</span>
             </div>
           </div>
           <div class="b-outliner-list">
             <div class="b-tree-row selected">
               <span class="b-tree-name">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e87d0d" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span>Optical_Bench</span>
               </span>
             </div>
@@ -917,7 +915,7 @@
             </div>
             <div id="row-specimen" class="b-tree-row indent" onclick="toggleLayer('specimen')">
               <span class="b-tree-name">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e87d0d" stroke-width="2"><polygon points="12 3 21 19 3 19"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><polygon points="12 3 21 19 3 19"/></svg>
                 <span id="outlinerSpecimen">M8_Hex_Bolt</span>
               </span>
               <button type="button" id="eye-specimen" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('specimen')" title="Ẩn/Hiện Vật Mẫu"></button>
@@ -1971,7 +1969,7 @@
       document.getElementById('slotWrong').className = isWrong ? 'b-mini-toggle warn' : 'b-mini-toggle';
       document.getElementById('propOpt').className = isWrong ? 'b-prop-seg' : 'b-prop-seg active-blue';
       document.getElementById('propWrong').className = isWrong ? 'b-prop-seg active-red' : 'b-prop-seg';
-      document.getElementById('tWrong').className = isWrong ? 'b-tool orange' : 'b-tool';
+      document.getElementById('tWrong').className = isWrong ? 'b-tool warning' : 'b-tool';
       updateUI();
       buildStage3D(currentMode);
     }

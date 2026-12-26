@@ -11,6 +11,7 @@ Chỉ số: AUROC, Optimal Anomaly Threshold, False Positive Rate (FPR), False N
 ==============================================================================
 """
 
+import json
 import os
 import sys
 import glob
@@ -90,7 +91,7 @@ def fast_pairwise_dist(A, B):
 
 def build_memory_bank():
     print("[*] Đang xây dựng AI Memory Bank từ 20 mẫu đai ốc chuẩn (Golden Samples)...")
-    train_files = glob.glob(os.path.join(TRAIN_GOOD_DIR, "*.png"))
+    train_files = sorted(glob.glob(os.path.join(TRAIN_GOOD_DIR, "*.png")))
     all_features = []
     
     t0 = time.time()
@@ -113,7 +114,7 @@ def evaluate_test_samples(memory_bank):
     results = []
     
     for category, dir_path in TEST_DIRS.items():
-        files = glob.glob(os.path.join(dir_path, "*.png"))
+        files = sorted(glob.glob(os.path.join(dir_path, "*.png")))
         is_ground_truth_ok = (category == "good")
         
         for f in files:
@@ -293,7 +294,27 @@ def generate_benchmark_report(results, memory_bank):
     print(f"[+] Biểu đồ báo cáo trực quan đã lưu tại: {out_path}")
     return out_path
 
+def export_portfolio(results):
+    """Save image scores and 21 x 21 patch grids for the static inspection viewer."""
+    samples = []
+    for result in results:
+        # Quantize only the display overlay. Decisions use the original image score.
+        grid = np.rint(result["patch_scores"] * 255).clip(0, 255).astype(np.uint8)
+        samples.append({
+            "category": result["category"],
+            "file": result["file"],
+            "score": result["score"],
+            "grid": grid.tolist(),
+        })
+    path = os.path.join(BASE_DIR, "docs", "inspection-scores.json")
+    with open(path, "w", encoding="utf-8") as output:
+        json.dump(samples, output, separators=(",", ":"))
+
+
 if __name__ == "__main__":
     memory_bank = build_memory_bank()
     results = evaluate_test_samples(memory_bank)
-    generate_benchmark_report(results, memory_bank)
+    if "--portfolio" in sys.argv:
+        export_portfolio(results)
+    else:
+        generate_benchmark_report(results, memory_bank)

@@ -1,0 +1,26 @@
+/* Stack the viewport, inspection feed and controls when three columns won't fit. */
+@media (max-width: 1120px) {
+  html, body { height: auto; overflow: auto }
+  .blender-app { height: auto; grid-template-rows: 38px auto }
+  .b-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(450px, 72vh, 750px) 580px 720px }
+  .b-topbar-right, .b-menu-item, .b-statusbar { display: none }
+  .b-topbar-left { width: 100% }
+  .b-right-col { grid-template-rows: 180px minmax(0, 1fr) }
+  .b-ed-header { min-height: 35px; height: auto; flex-wrap: wrap; padding-block: 6px }
+  .b-vp-footer, .b-lamp-dock { justify-content: center }
+  .b-view-pills, .b-lamp-pills { flex-wrap: wrap; justify-content: center; max-width: 100% }
+  .b-view-btn, .b-lamp-btn, .b-mini-toggle, .b-shade-btn { min-height: 27px }
+  .b-hud-chip, .b-brief-chip { display: none }
+}
+@media (max-width: 620px) {
+  .b-topbar-left .b-logo, .b-topbar-left .b-divider { display: none }
+  .b-ws-tab { padding: 8px 9px }
+  .b-ed-header .b-ed-left, .b-ed-header .b-ed-right { flex-wrap: wrap }
+  .b-workspace > section:first-child .b-ed-header { justify-content: center }
+  .b-workspace > section:first-child .b-ed-icon { display: none }
+  .b-workspace > section:first-child .b-ed-left { justify-content: center; width: 100% }
+  .b-shade-btn { width: 24px }
+  .b-ed-right .b-divider { display: none }
+  .b-ed-left .b-mode-select { width: 100% }
+  .b-view-btn, .b-lamp-btn { padding-inline: 5px }
+}

@@ -45,7 +45,7 @@ namespace VisionBenchmark
             Console.WriteLine("[*] BẮT ĐẦU CHƯƠNG TRÌNH TEST CHỊU TẢI (STRESS & ENDURANCE TEST):");
             Console.WriteLine("    • Số chu kỳ kiểm tra:          2.000 chu kỳ liên tục (Continuous Cycles)");
             Console.WriteLine("    • Chế độ kiểm thử:             Tối đa xung nhịp (Full Throttle / Zero Artificial Sleep)");
-            Console.WriteLine("    • Mục tiêu kiểm tra:           Đo rò rỉ RAM (Memory Leak), Tần suất GC, Độ trễ P95/P99\n");
+            Console.WriteLine("    • Mục tiêu kiểm tra:           Theo dõi bộ nhớ tiến trình, Tần suất GC, Độ trễ P95/P99\n");
 
             // Warm-up 1 ảnh để nạp DLL OpenCV native vào RAM trước khi đo mốc ban đầu
             using (var warmupMat = new Mat())
@@ -133,7 +133,7 @@ namespace VisionBenchmark
             double throughputFps = totalCycles / totalSeconds;
             double partsPerMinute = throughputFps * 60.0;
 
-            bool isZeroLeak = Math.Abs(ramDeltaMb) < 15.0; // Dưới 15MB qua 2000 ảnh chứng minh không rò rỉ bộ nhớ
+            bool withinMemoryTarget = ramDeltaMb <= 15.0;
 
             Console.WriteLine("================================================================================");
             Console.WriteLine("             BÁO CÁO KẾT QUẢ ĐO KIỂM CHỊU TẢI (STRESS TEST REPORT)");
@@ -146,12 +146,12 @@ namespace VisionBenchmark
             Console.WriteLine($"      - RAM lúc bắt đầu (Start):         {initialRamMb:F2} MB");
             Console.WriteLine($"      - RAM lúc kết thúc (Finish):       {finalRamMb:F2} MB");
             Console.WriteLine($"      - Chênh lệch RAM (Delta):          {ramDeltaMb:+0.00;-0.00;0.00} MB");
-            Console.WriteLine($"      - Đánh giá rò rỉ RAM (Leak Check): {(isZeroLeak ? "ĐẠT CHUẨN (ZERO MEMORY LEAK) ✓" : "CẢNH BÁO RÒ RỈ ✗")}");
+            Console.WriteLine($"      - Mục tiêu tăng RAM tối đa 15 MB: {(withinMemoryTarget ? "ĐẠT" : "VƯỢT NGƯỠNG")}");
             Console.WriteLine("--------------------------------------------------------------------------------");
             Console.WriteLine("  [2] SỨC KHỎE BỘ THU GOM RÁC .NET (GARBAGE COLLECTOR):");
             Console.WriteLine($"      - Thu gom thế hệ 0 (Gen 0 GC):     {finalGc0} lần");
             Console.WriteLine($"      - Thu gom thế hệ 1 (Gen 1 GC):     {finalGc1} lần");
-            Console.WriteLine($"      - Thu gom thế hệ 2 (Gen 2 Full GC): {finalGc2} lần (Cực thấp, không giật lag)");
+            Console.WriteLine($"      - Thu gom thế hệ 2 (Gen 2 Full GC): {finalGc2} lần");
             Console.WriteLine("--------------------------------------------------------------------------------");
             Console.WriteLine("  [3] PHÂN BỐ ĐỘ TRỄ CHU KỲ THỰC ĐỊA (CYCLE TIME LATENCY):");
             Console.WriteLine($"      - Nhanh nhất (Min):                {minLat:F2} ms");
@@ -162,20 +162,22 @@ namespace VisionBenchmark
             Console.WriteLine($"      - 99% sản phẩm dưới (P99):         {p99Lat:F2} ms");
             Console.WriteLine($"      - Đỉnh đột biến lớn nhất (Max):    {maxLat:F2} ms");
             Console.WriteLine("--------------------------------------------------------------------------------");
-            Console.WriteLine($"  [4] TIÊU CHUẨN ĐỒNG BỘ PLC NHÀ MÁY:   {(p99Lat < 35.0 ? "HOÀN HẢO CHO DÂY CHUYỀN TỰ ĐỘNG HÓA ✓" : "CẦN LƯU Ý")}");
+            Console.WriteLine($"  [4] MỤC TIÊU P99 ≤ 35 ms: {(p99Lat <= 35.0 ? "ĐẠT" : "VƯỢT NGƯỠNG")}");
             Console.WriteLine("================================================================================\n");
 
             // Xuất báo cáo Markdown chi tiết vào docs/
             ExportMarkdownReport(currentDir, totalCycles, totalSeconds, throughputFps, partsPerMinute,
-                initialRamMb, finalRamMb, ramDeltaMb, isZeroLeak, finalGc0, finalGc1, finalGc2,
+                initialRamMb, finalRamMb, ramDeltaMb, withinMemoryTarget, finalGc0, finalGc1, finalGc2,
                 minLat, avgLat, p50Lat, p90Lat, p95Lat, p99Lat, maxLat, ramSnapshots);
         }
 
         static void ExportMarkdownReport(string currentDir, int totalCycles, double totalSeconds, double fps, double ppm,
-            double initialRam, double finalRam, double ramDelta, bool isZeroLeak, int gc0, int gc1, int gc2,
+            double initialRam, double finalRam, double ramDelta, bool withinMemoryTarget, int gc0, int gc1, int gc2,
             double minLat, double avgLat, double p50Lat, double p90Lat, double p95Lat, double p99Lat, double maxLat,
             List<(int cycle, double ramMb)> ramSnapshots)
         {
+            static string Assessment(bool meetsTarget) => meetsTarget ? "Đạt" : "Chưa đạt";
+
             string docsDir = Path.Combine(currentDir, "docs");
             Directory.CreateDirectory(docsDir);
             string reportPath = Path.Combine(docsDir, "STRESS_TEST_REPORT.md");
@@ -192,18 +194,18 @@ namespace VisionBenchmark
             sw.WriteLine();
             sw.WriteLine("## 📊 1. THÔNG SỐ TỔNG QUAN");
             sw.WriteLine();
-            sw.WriteLine("| Chỉ số kiểm định | Giá trị đo được | Tiêu chuẩn nhà máy | Đánh giá |");
+            sw.WriteLine("| Chỉ số kiểm định | Giá trị đo được | Mục tiêu thử nghiệm | Đánh giá |");
             sw.WriteLine("| :--- | :--- | :--- | :--- |");
-            sw.WriteLine($"| **Tổng chu kỳ kiểm thử** | **{totalCycles:N0} chu kỳ liên tục** | $\\ge 1.000$ cycles | **ĐẠT** |");
-            sw.WriteLine($"| **Tổng thời gian chạy** | **{totalSeconds:F2} giây** | Không dừng máy | **ĐẠT** |");
-            sw.WriteLine($"| **Thông lượng (Throughput)** | **{fps:F1} FPS ({ppm:F0} PPM)** | $\\ge 1.500$ PPM | **VƯỢT CHUẨN** |");
-            sw.WriteLine($"| **Thời gian chu kỳ trung bình** | **{avgLat:F2} ms / sản phẩm** | $\\le 25.0$ ms | **XUẤT SẮC** |");
-            sw.WriteLine($"| **Độ trễ P99 (99th Percentile)** | **{p99Lat:F2} ms** | $\\le 35.0$ ms | **AN TOÀN CHO PLC** |");
-            sw.WriteLine($"| **Hiện tượng rò rỉ RAM** | **{ramDelta:+0.00;-0.00;0.00} MB** | $\\le 15.0$ MB | **ZERO MEMORY LEAK** |");
+            sw.WriteLine($"| **Tổng chu kỳ** | {totalCycles:N0} | ≥ 1.000 | {Assessment(totalCycles >= 1000)} |");
+            sw.WriteLine($"| **Thời gian chạy** | {totalSeconds:F2} giây | — | — |");
+            sw.WriteLine($"| **Thông lượng** | {fps:F1} FPS ({ppm:F0} ảnh/phút) | ≥ 1.500 ảnh/phút | {Assessment(ppm >= 1500)} |");
+            sw.WriteLine($"| **Thời gian trung bình** | {avgLat:F2} ms | ≤ 25 ms | {Assessment(avgLat <= 25.0)} |");
+            sw.WriteLine($"| **Độ trễ P99** | {p99Lat:F2} ms | ≤ 35 ms | {Assessment(p99Lat <= 35.0)} |");
+            sw.WriteLine($"| **Mức tăng bộ nhớ tiến trình** | {ramDelta:+0.00;-0.00;0.00} MB | ≤ 15 MB | {Assessment(withinMemoryTarget)} |");
             sw.WriteLine();
             sw.WriteLine("---");
             sw.WriteLine();
-            sw.WriteLine("## 🧠 2. PHÂN TÍCH QUẢN TRỊ BỘ NHỚ (ZERO RAM LEAK EVIDENCE)");
+            sw.WriteLine("## 🧠 2. PHÂN TÍCH QUẢN TRỊ BỘ NHỚ");
             sw.WriteLine();
             sw.WriteLine("Biến động dung lượng RAM của tiến trình qua các mốc kiểm tra:");
             sw.WriteLine();
@@ -215,7 +217,7 @@ namespace VisionBenchmark
                 sw.WriteLine($"| Chu kỳ #{snap.cycle:D4} | {snap.ramMb:F2} MB | {d:+0.00;-0.00;0.00} MB |");
             }
             sw.WriteLine();
-            sw.WriteLine("> **Kết luận:** Bộ nhớ RAM hoàn toàn phẳng và ổn định, chứng minh việc giải phóng đối tượng OpenCV `Mat` bằng `using var` và đóng băng `BitmapImage.Freeze()` hoạt động hoàn hảo 100%, bảo đảm ứng dụng có thể chạy liên tục **24/7/365** mà không bao giờ bị tràn bộ nhớ (OutOfMemory).");
+            sw.WriteLine("> Mốc cuối bảng được lấy trong vòng lặp. Mức tăng toàn phiên dùng số đo sau khi vòng lặp kết thúc. Cần theo dõi dài hơn để đánh giá nguy cơ rò rỉ bộ nhớ.");
             sw.WriteLine();
             sw.WriteLine("---");
             sw.WriteLine();
@@ -223,20 +225,20 @@ namespace VisionBenchmark
             sw.WriteLine();
             sw.WriteLine("| Phân vị độ trễ | Thời gian xử lý | Ý nghĩa thực tế trên dây chuyền |");
             sw.WriteLine("| :--- | :--- | :--- |");
-            sw.WriteLine($"| **Min** | {minLat:F2} ms | Tốc độ tối đa khi phôi không có lỗi phức tạp |");
+            sw.WriteLine($"| **Min** | {minLat:F2} ms | Thời gian xử lý nhỏ nhất |");
             sw.WriteLine($"| **Median (P50)** | {p50Lat:F2} ms | 50% sản phẩm được phán quyết trong mức này |");
             sw.WriteLine($"| **P90** | {p90Lat:F2} ms | 90% sản phẩm hoàn tất |");
             sw.WriteLine($"| **P95** | {p95Lat:F2} ms | 95% sản phẩm hoàn tất |");
-            sw.WriteLine($"| **P99** | {p99Lat:F2} ms | **Chỉ số an toàn cao nhất để đồng bộ xung Trigger PLC** |");
-            sw.WriteLine($"| **Max (Jitter)** | {maxLat:F2} ms | Đỉnh đột biến lớn nhất (chưa từng gây timeout PLC) |");
+            sw.WriteLine($"| **P99** | {p99Lat:F2} ms | Phân vị 99 của độ trễ xử lý ảnh |");
+            sw.WriteLine($"| **Max (Jitter)** | {maxLat:F2} ms | Thời gian xử lý lớn nhất |");
             sw.WriteLine();
             sw.WriteLine("---");
             sw.WriteLine();
-            sw.WriteLine("## 🤝 4. ĐÁNH GIÁ SỰ SẴN SÀNG CHO NHÀ MÁY FDI (HYUNDAI KEFICO / SEJONG)");
+            sw.WriteLine("## 4. Phạm vi đo");
             sw.WriteLine();
-            sw.WriteLine("1. **Tốc độ:** Với thông lượng **" + $"{ppm:F0} sản phẩm/phút" + "**, hệ thống dư sức gánh tải các dây chuyền dập đai ốc và linh kiện tự động hóa tốc độ cao.");
-            sw.WriteLine("2. **Tính ổn định:** Tần suất Full GC (Gen 2) chỉ có **" + $"{gc2} lần" + "** trong suốt 2.000 sản phẩm, loại bỏ triệt để hiện tượng đứng hình (stuttering).");
-            sw.WriteLine("3. **Khả năng thương mại:** Mã nguồn C# phân tầng sạch sẽ, sẵn sàng kết nối trực tiếp với PLC Siemens S7-1200 hoặc Mitsubishi qua giao thức Socket TCP/IP.");
+            sw.WriteLine("1. Chương trình lặp qua ảnh MVTec AD trên ổ đĩa. Mỗi chu kỳ đo từ lúc gọi MetalNutInspector.Inspect đến khi giải phóng ảnh kết quả.");
+            sw.WriteLine($"2. Số lần thu gom bộ nhớ Gen 2 trong phiên đo là {gc2}.");
+            sw.WriteLine("3. Cần đo thêm thời gian thu ảnh và truyền tín hiệu PLC để đánh giá chu kỳ toàn dây chuyền.");
 
             Console.WriteLine($"[+] Báo cáo kiểm thử chi tiết đã được xuất ra file: {reportPath}");
         }
