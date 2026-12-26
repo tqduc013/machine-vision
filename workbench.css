@@ -1,3 +1,19 @@
+#language {
+  margin-left: 8px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid #555;
+  background: #242825;
+  color: #bdf2cb;
+  font: 12px "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.b-ed-header { flex-wrap: wrap; height: auto; min-height: 27px; padding-block: 3px }
+.b-ed-left, .b-ed-right, .b-scope-head { flex-wrap: wrap }
+.b-subpanel:not(.grow) { flex-shrink: 0 }
+.b-lamp-dock, .b-vp-footer { flex-wrap: wrap }
+.b-brief-chip { white-space: normal }
+.b-ws-tab { white-space: nowrap }
 /* Stack the viewport, inspection feed and controls when three columns won't fit. */
 @media (max-width: 1120px) {
   html, body { height: auto; overflow: auto }
@@ -13,8 +29,12 @@
   .b-hud-chip, .b-brief-chip { display: none }
 }
 @media (max-width: 620px) {
+  .blender-app { grid-template-rows: auto auto }
+  .b-topbar-left { justify-content: space-between; flex-wrap: wrap; padding-block: 4px }
+  #language { margin-left: 0; padding: 5px 2px }
   .b-topbar-left .b-logo, .b-topbar-left .b-divider { display: none }
-  .b-ws-tab { padding: 8px 9px }
+  .b-workspaces { flex-wrap: wrap; height: auto }
+  .b-ws-tab { padding: 7px 5px }
   .b-ed-header .b-ed-left, .b-ed-header .b-ed-right { flex-wrap: wrap }
   .b-workspace > section:first-child .b-ed-header { justify-content: center }
   .b-workspace > section:first-child .b-ed-icon { display: none }

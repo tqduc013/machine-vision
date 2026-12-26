@@ -4,7 +4,10 @@ const threshold = byId('threshold');
 const photo = byId('sample');
 const overlay = byId('overlay');
 const heat = byId('heat');
-const labels = { good: 'Good', scratch: 'Scratch', bent: 'Bent', color: 'Color', flip: 'Flip' };
+document.querySelectorAll('.report meter').forEach(meter => {
+  i18n.bind(meter.closest('tr').lastElementChild, () => i18n.number(meter.value, 2));
+});
+i18n.bind('explain', () => i18n.t('loading'));
 
 function renderGrid(grid) {
   // Each pixel represents one patch center, 24 pixels apart on the 512 px input.
@@ -31,7 +34,10 @@ function start(samples) {
   const counts = {};
   samples.forEach(({ category }, index) => {
     counts[category] = (counts[category] || 0) + 1;
-    pick.add(new Option(labels[category] + ' ' + String(counts[category]).padStart(2, '0'), index));
+    const number = String(counts[category]).padStart(2, '0');
+    const option = new Option('', index);
+    i18n.bind(option, () => i18n.t(category) + ' ' + number);
+    pick.add(option);
   });
   pick.selectedIndex = samples.findIndex(item => item.category === 'scratch');
 
@@ -39,22 +45,26 @@ function start(samples) {
     const limit = threshold.valueAsNumber;
     const item = samples[pick.selectedIndex];
     const reject = item.score >= limit;
-    byId('limit').value = limit.toFixed(3);
-    byId('score').textContent = item.score.toFixed(5);
+    i18n.bind('limit', () => i18n.number(limit, 3));
+    i18n.bind('score', () => i18n.number(item.score, 5));
     byId('decision').textContent = reject ? 'NG' : 'OK';
     byId('decision').className = reject ? 'reject' : 'pass';
     showCount('fp', good.filter(sample => sample.score >= limit).length, good.length);
     showCount('fn', defective.filter(sample => sample.score < limit).length, defective.length);
     const result = item.category === 'good'
-      ? (reject ? 'False reject' : 'Correct pass')
-      : (reject ? 'Defect detected' : 'Missed defect');
-    byId('explain').textContent = result + ' on this sample. Scores at or above the threshold trigger rejection (NG). Counts cover all ' +
-      samples.length + ' test images. The heatmap highlights patches that differ from the 20 reference parts.';
+      ? (reject ? 'falseReject' : 'passed')
+      : (reject ? 'detected' : 'missed');
+    i18n.bind('explain', () => i18n.t(result) + ' ' + i18n.t('explain', { count: samples.length }));
   }
+
+  function describeSample() {
+    photo.alt = 'MVTec AD Metal Nut, ' + pick.selectedOptions[0].text;
+  }
+  document.addEventListener('localechange', describeSample);
 
   function selectSample() {
     const item = samples[pick.selectedIndex];
-    photo.alt = 'MVTec AD Metal Nut, ' + pick.selectedOptions[0].text;
+    describeSample();
     overlay.hidden = true;
     photo.src = 'datasets/mvtec_metal_nut/test_' + item.category + '/' + item.file;
     renderGrid(item.grid);
@@ -62,7 +72,7 @@ function start(samples) {
   }
 
   photo.onload = () => { overlay.hidden = heat.getAttribute('aria-pressed') !== 'true'; };
-  photo.onerror = () => { byId('explain').textContent = 'Image unavailable. Select a different sample.'; };
+  photo.onerror = () => i18n.bind('explain', () => i18n.t('imageError'));
   heat.onclick = () => {
     const show = heat.getAttribute('aria-pressed') !== 'true';
     heat.setAttribute('aria-pressed', String(show));
@@ -88,5 +98,5 @@ fetch('docs/inspection-scores.json')
   .then(start)
   .catch(error => {
     console.error(error);
-    byId('explain').textContent = 'Inspection scores unavailable. Open this page through GitHub Pages or a local HTTP server.';
+    i18n.bind('explain', () => i18n.t('scoreError'));
   });

@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Blender Optical Studio — PLC Station</title>
+  <title data-i18n="stationTitle">OptiBlend — PLC Station</title>
+  <script src="locales/messages.js"></script>
+  <script src="locales/i18n.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -813,11 +815,12 @@
           <span>OptiBlend</span>
         </div>
         <div class="b-divider"></div>
-        <nav class="b-workspaces" aria-label="Workspaces">
-          <a href="./" class="b-ws-tab">← Portfolio</a>
-          <a href="lighting_simulator.html" class="b-ws-tab">Lighting Lab</a>
-          <a href="pc_control_dashboard.html" class="b-ws-tab active">PLC Station</a>
+        <nav class="b-workspaces" data-i18n-aria-label="workspaces" aria-label="Workspaces">
+          <a href="./" class="b-ws-tab" data-i18n="back">← Portfolio</a>
+          <a href="lighting_simulator.html" class="b-ws-tab" data-i18n="lab">Lighting Lab</a>
+          <a href="pc_control_dashboard.html" class="b-ws-tab active" data-i18n="station">PLC Station</a>
         </nav>
+        <select id="language" data-i18n-aria-label="language" aria-label="Language"></select>
       </div>
 
       <div class="b-topbar-right mono">
@@ -839,30 +842,30 @@
           <div class="b-ed-left">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a6c8ff" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-              <span>3D Viewport</span>
+              <span data-i18n="viewport">3D Viewport</span>
             </div>
             <button id="hdrBelt" class="b-mini-toggle ok" onclick="toggleBelt()">Belt: ON</button>
-            <button class="b-mini-toggle active" onclick="manualTrigger()">Trigger</button>
-            <button id="hdrEstop" class="b-mini-toggle" onclick="toggleEstop()">E-STOP</button>
+            <button class="b-mini-toggle active" onclick="manualTrigger()" data-i18n="trigger">Trigger</button>
+            <button id="hdrEstop" class="b-mini-toggle" onclick="toggleEstop()" data-i18n="estop">E-STOP</button>
           </div>
 
           <div class="b-ed-right">
             <!-- Blender 4 Viewport Shading Mode Spheres -->
-            <div class="b-shading-group" title="Viewport Shading: Wireframe / Solid / Material / Rendered">
-              <button class="b-shade-btn" id="shade-wire" onclick="setShading('wire')" title="Wireframe">
+            <div class="b-shading-group" data-i18n-title="shading" title="Viewport shading">
+              <button class="b-shade-btn" id="shade-wire" onclick="setShading('wire')" data-i18n-title="wire" title="Wireframe">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/>
                 </svg>
               </button>
-              <button class="b-shade-btn" id="shade-solid" onclick="setShading('solid')" title="Solid Matcap">
+              <button class="b-shade-btn" id="shade-solid" onclick="setShading('solid')" data-i18n-title="solid" title="Solid (Matcap)">
                 <svg width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.85"/></svg>
               </button>
-              <button class="b-shade-btn" id="shade-material" onclick="setShading('material')" title="Material Preview">
+              <button class="b-shade-btn" id="shade-material" onclick="setShading('material')" data-i18n-title="material" title="Material preview">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.6"/>
                 </svg>
               </button>
-              <button class="b-shade-btn active" id="shade-rendered" onclick="setShading('rendered')" title="Rendered (Factory PBR)">
+              <button class="b-shade-btn active" id="shade-rendered" onclick="setShading('rendered')" data-i18n-title="rendered" title="Rendered">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="currentColor"/>
                 </svg>
@@ -873,52 +876,52 @@
 
         <div class="b-viewport-wrap">
           <div id="station3d"></div>
-          <div id="estopOverlay" class="estop-banner mono"><span>EMERGENCY STOP ACTIVE (X3=1)</span></div>
+          <div id="estopOverlay" class="estop-banner mono"><span data-i18n="halted">Emergency stop active (X3=1)</span></div>
 
           <!-- Classic Blender Top-Left Viewport Info -->
           <div class="b-vp-info mono">
-            <div id="vpCamLabel">User Perspective</div>
+            <div id="vpCamLabel" data-i18n="perspective">User perspective</div>
             <div class="sub" id="vpRigLabel">(1) PLC_Line_01 • Rendered</div>
           </div>
 
           <!-- Floating Left Blender T-Panel Tool Shelf -->
-          <div class="b-toolbar" aria-label="Viewport Tools">
-            <button class="b-tool active" id="tIso" onclick="setView('iso')" title="Góc 3D Nghiêng (1)">
+          <div class="b-toolbar" data-i18n-aria-label="tools" aria-label="Viewport tools">
+            <button class="b-tool active" id="tIso" onclick="setView('iso')" data-i18n-title="vIso" title="1. Isometric">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             </button>
-            <button class="b-tool" id="tSide" onclick="setView('side')" title="Mặt cắt ngang (2)">
+            <button class="b-tool" id="tSide" onclick="setView('side')" data-i18n-title="vSide" title="2. Side">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="1"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
             </button>
-            <button class="b-tool" id="tTop" onclick="setView('top')" title="Nhìn từ trên xuống (3)">
+            <button class="b-tool" id="tTop" onclick="setView('top')" data-i18n-title="vTop" title="3. Top">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>
             </button>
-            <button class="b-tool" id="tReject" onclick="setView('reject')" title="Soi cụm Xi-lanh đẩy NG (4)">
+            <button class="b-tool" id="tReject" onclick="setView('reject')" data-i18n-title="vReject" title="4. Cylinder Y1">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
             <div style="height:1px;background:rgba(255,255,255,0.1);margin:2px 0;"></div>
-            <button class="b-tool ok" id="tBelt" onclick="toggleBelt()" title="Bật / Tắt Băng tải (X2)">
+            <button class="b-tool ok" id="tBelt" onclick="toggleBelt()" data-i18n-title="beltToggle" title="Start or pause conveyor (X2)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             </button>
-            <button class="b-tool" id="tTrig" onclick="manualTrigger()" title="Bắn xung Trigger thủ công (Space)">
+            <button class="b-tool" id="tTrig" onclick="manualTrigger()" data-i18n-title="manual" title="Manual trigger (Space)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             </button>
-            <button class="b-tool" id="tEstop" onclick="toggleEstop()" title="Dừng khẩn cấp E-STOP (E)">
+            <button class="b-tool" id="tEstop" onclick="toggleEstop()" data-i18n-title="stopToggle" title="Toggle emergency stop (E)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             </button>
           </div>
 
           <!-- Interactive Blender 3D Axis Navigation Gizmo -->
-          <canvas id="axisGizmo" width="168" height="168" title="Click X / Y / Z để xoay góc nhìn chuẩn"></canvas>
+          <canvas id="axisGizmo" width="168" height="168" data-i18n-title="axes" title="Click X, Y or Z to align the view"></canvas>
 
           <!-- Bottom Camera Preset Pills & Pipeline Chip -->
           <div class="b-vp-footer">
             <div class="b-view-pills">
-              <button class="b-view-btn active" id="vIso" onclick="setView('iso')">1. 3D Iso</button>
-              <button class="b-view-btn" id="vSide" onclick="setView('side')">2. Ngang</button>
-              <button class="b-view-btn" id="vTop" onclick="setView('top')">3. Trên</button>
-              <button class="b-view-btn" id="vReject" onclick="setView('reject')">4. Xi-lanh Y1</button>
+              <button class="b-view-btn active" id="vIso" onclick="setView('iso')" data-i18n="vIso">1. Isometric</button>
+              <button class="b-view-btn" id="vSide" onclick="setView('side')" data-i18n="vSide">2. Side</button>
+              <button class="b-view-btn" id="vTop" onclick="setView('top')" data-i18n="vTop">3. Top</button>
+              <button class="b-view-btn" id="vReject" onclick="setView('reject')" data-i18n="vReject">4. Cylinder Y1</button>
             </div>
-            <div class="b-hud-chip mono">X0 SENSOR → 4G CAMERA → Y1 REJECT</div>
+            <div class="b-hud-chip mono" data-i18n="route">X0 sensor → 4G camera → Y1 reject</div>
           </div>
         </div>
       </section>
@@ -929,11 +932,11 @@
           <div class="b-ed-left">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9be5aa" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-              <span>Render Result — CMOS 4G</span>
+              <span data-i18n="cmos4g">Inspection image · CMOS 4G</span>
             </div>
           </div>
           <div class="b-ed-right">
-            <span id="verdictPill" class="b-pass-badge ok mono">PASS • OK</span>
+            <span id="verdictPill" class="b-pass-badge ok mono">OK</span>
           </div>
         </div>
 
@@ -946,12 +949,12 @@
           <!-- Real-Time 4-Channel PLC Oscilloscope Timing Diagram -->
           <div class="b-scope-card">
             <div class="b-scope-head mono">
-              <span>PLC TIMING DIAGRAM (LIVE)</span>
+              <span data-i18n="timingPlot">PLC timing diagram</span>
               <span class="b-scope-legend">
-                <span style="color:#5aa9fa;">X0/TRIG</span>
-                <span style="color:#e5a02c;">Y3 BUSY</span>
+                <span style="color:#5aa9fa;">X0/<span data-i18n="ioTrigger">Trig</span></span>
+                <span style="color:#e5a02c;">Y3 <span data-i18n="ioBusy">Busy</span></span>
                 <span style="color:#4cc36b;">Y0 OK</span>
-                <span style="color:#e05252;">Y1 REJ</span>
+                <span style="color:#e05252;">Y1 <span data-i18n="ioReject">Reject</span></span>
               </span>
             </div>
             <canvas id="timingCanvas" width="520" height="76"></canvas>
@@ -959,11 +962,11 @@
 
           <!-- Compact 5-KPI Strip -->
           <div class="b-kpi-row mono">
-            <div class="b-kpi"><div class="b-kpi-k">TOTAL</div><div id="kTotal" class="b-kpi-v">0</div></div>
+            <div class="b-kpi"><div class="b-kpi-k" data-i18n="total">Total</div><div id="kTotal" class="b-kpi-v">0</div></div>
             <div class="b-kpi"><div class="b-kpi-k">OK</div><div id="kOk" class="b-kpi-v" style="color:#7ce396;">0</div></div>
             <div class="b-kpi"><div class="b-kpi-k">NG</div><div id="kNg" class="b-kpi-v" style="color:#f69595;">0</div></div>
-            <div class="b-kpi"><div class="b-kpi-k">YIELD</div><div id="kYield" class="b-kpi-v" style="color:#7ce396;">100%</div></div>
-            <div class="b-kpi"><div class="b-kpi-k">CYCLE</div><div id="kCycle" class="b-kpi-v" style="color:#8bb6f2;">0.0ms</div></div>
+            <div class="b-kpi"><div class="b-kpi-k" data-i18n="yield">Yield</div><div id="kYield" class="b-kpi-v" style="color:#7ce396;">100%</div></div>
+            <div class="b-kpi"><div class="b-kpi-k" data-i18n="cycle">Cycle</div><div id="kCycle" class="b-kpi-v" style="color:#8bb6f2;">0.0ms</div></div>
           </div>
         </div>
       </section>
@@ -976,50 +979,50 @@
           <div class="b-ed-header">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M3 6h18M8 12h13M8 18h13"/></svg>
-              <span>Scene Collection</span>
+              <span data-i18n="collection">Scene collection</span>
             </div>
           </div>
           <div class="b-outliner-list">
             <div class="b-tree-row selected">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>PLC_Station_01</span>
+                <span data-i18n="line">PLC line 01</span>
               </span>
             </div>
             <div id="row-conveyor" class="b-tree-row indent" onclick="toggleLayer('conveyor')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9e9e9e" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="4"/><circle cx="7" cy="12" r="1.5"/><circle cx="17" cy="12" r="1.5"/></svg>
-                <span>Conveyor_Belt</span>
+                <span data-i18n="belt">Conveyor</span>
               </span>
-              <button type="button" id="eye-conveyor" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('conveyor')" title="Ẩn/Hiện Băng tải"></button>
+              <button type="button" id="eye-conveyor" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('conveyor')" data-i18n-title="hideBelt" title="Toggle conveyor visibility"></button>
             </div>
             <div id="row-gantry" class="b-tree-row indent" onclick="toggleLayer('gantry')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#78c896" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-                <span>Vision_Gantry</span>
+                <span data-i18n="gantry">Camera gantry</span>
               </span>
-              <button type="button" id="eye-gantry" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('gantry')" title="Ẩn/Hiện Cổng Camera & Đèn Tháp"></button>
+              <button type="button" id="eye-gantry" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('gantry')" data-i18n-title="hideGantry" title="Toggle gantry and stack light"></button>
             </div>
             <div id="row-reject" class="b-tree-row indent" onclick="toggleLayer('reject')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e05252" stroke-width="2"><rect x="3" y="8" width="11" height="8" rx="1"/><path d="M14 12h7M18 9l3 3-3 3"/></svg>
-                <span>Reject_Cylinder_Y1</span>
+                <span data-i18n="rejectView">Reject cylinder Y1</span>
               </span>
-              <button type="button" id="eye-reject" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('reject')" title="Ẩn/Hiện Xi-lanh khí nén & Khay NG"></button>
+              <button type="button" id="eye-reject" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('reject')" data-i18n-title="hideReject" title="Toggle cylinder and reject bin"></button>
             </div>
             <div id="row-sensor" class="b-tree-row indent" onclick="toggleLayer('sensor')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="2"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
-                <span>Sensor_Beam_X0</span>
+                <span data-i18n="sensor">Photoelectric sensor X0</span>
               </span>
-              <button type="button" id="eye-sensor" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('sensor')" title="Ẩn/Hiện Cảm biến quang X0"></button>
+              <button type="button" id="eye-sensor" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('sensor')" data-i18n-title="hideSensor" title="Toggle sensor X0"></button>
             </div>
             <div id="row-parts" class="b-tree-row indent" onclick="toggleLayer('parts')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><polygon points="12 3 21 19 3 19"/></svg>
-                <span>IC_Parts_Stream</span>
+                <span data-i18n="parts">Chip stream</span>
               </span>
-              <button type="button" id="eye-parts" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('parts')" title="Ẩn/Hiện Luồng Chip trên băng tải"></button>
+              <button type="button" id="eye-parts" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('parts')" data-i18n-title="hideParts" title="Toggle chips on the conveyor"></button>
             </div>
           </div>
         </section>
@@ -1029,7 +1032,7 @@
           <div class="b-ed-header">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7ab3ff" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-              <span>Properties</span>
+              <span data-i18n="properties">Properties</span>
             </div>
             <span class="mono" style="font-size:10px;color:var(--b-muted);">FX5U / TCP</span>
           </div>
@@ -1037,38 +1040,38 @@
           <div class="b-props-body">
             <!-- Line Controls -->
             <div class="b-subpanel">
-              <div class="b-subpanel-head"><span>▾ Line Control</span></div>
+              <div class="b-subpanel-head"><span data-i18n="controls">▾ Line control</span></div>
               <div class="b-subpanel-content">
                 <div class="b-btn-grid">
                   <button id="btnBelt" class="b-act-btn ok" onclick="toggleBelt()">Belt: Running</button>
-                  <button class="b-act-btn blue" onclick="manualTrigger()">Trigger</button>
-                  <button id="btnEstop" class="b-act-btn danger" onclick="toggleEstop()">E-STOP</button>
-                  <button class="b-act-btn" onclick="resetShift()">Reset Shift</button>
+                  <button class="b-act-btn blue" onclick="manualTrigger()" data-i18n="trigger">Trigger</button>
+                  <button id="btnEstop" class="b-act-btn danger" onclick="toggleEstop()" data-i18n="estop">E-STOP</button>
+                  <button class="b-act-btn" onclick="resetShift()" data-i18n="reset">Reset shift</button>
                 </div>
 
                 <!-- Blender Blue Fill-Bar Drag Slider for Belt Speed -->
                 <div class="b-slider-row">
                   <div class="b-slider-fill" id="fillSpeed" style="width:35.3%;"></div>
-                  <span>Belt Speed</span>
+                  <span data-i18n="speed">Belt speed</span>
                   <span class="mono" id="speedVal">1.1x</span>
-                  <input id="speedSlider" type="range" min="0.5" max="2.2" step="0.1" value="1.1" oninput="onSpeedChange()">
+                  <input id="speedSlider" data-i18n-aria-label="speed" type="range" min="0.5" max="2.2" step="0.1" value="1.1" oninput="onSpeedChange()">
                 </div>
               </div>
             </div>
 
             <!-- 9-Bit PLC I/O Register LED Grid -->
             <div class="b-subpanel">
-              <div class="b-subpanel-head"><span>▾ PLC I/O Registers</span><span class="mono" style="font-size:9.5px;color:var(--b-muted);">9 BITS</span></div>
+              <div class="b-subpanel-head"><span>▾ <span data-i18n="registers">PLC I/O registers</span></span><span class="mono" style="font-size:9.5px;color:var(--b-muted);" data-i18n="labelBits">9 bits</span></div>
               <div class="b-subpanel-content">
-                <div class="b-io-grid mono" aria-label="PLC I/O Registers">
-                  <div id="io-X0" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X0</span><span class="io-lbl">SENS</span></div></div>
-                  <div id="io-X1" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X1</span><span class="io-lbl">TRIG</span></div></div>
-                  <div id="io-X2" class="io-cell on-ok"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X2</span><span class="io-lbl">BELT</span></div></div>
-                  <div id="io-X3" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X3</span><span class="io-lbl">ESTOP</span></div></div>
-                  <div id="io-Y0" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y0</span><span class="io-lbl">PASS</span></div></div>
-                  <div id="io-Y1" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y1</span><span class="io-lbl">REJ</span></div></div>
-                  <div id="io-Y2" class="io-cell on-blue"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y2</span><span class="io-lbl">RDY</span></div></div>
-                  <div id="io-Y3" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y3</span><span class="io-lbl">BUSY</span></div></div>
+                <div class="b-io-grid mono" data-i18n-aria-label="registers" aria-label="PLC I/O registers">
+                  <div id="io-X0" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X0</span><span class="io-lbl" data-i18n="ioSensor">Sensor</span></div></div>
+                  <div id="io-X1" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X1</span><span class="io-lbl" data-i18n="ioTrigger">Trig</span></div></div>
+                  <div id="io-X2" class="io-cell on-ok"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X2</span><span class="io-lbl" data-i18n="ioBelt">Belt</span></div></div>
+                  <div id="io-X3" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">X3</span><span class="io-lbl" data-i18n="ioStop">E-stop</span></div></div>
+                  <div id="io-Y0" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y0</span><span class="io-lbl" data-i18n="ioPass">Pass</span></div></div>
+                  <div id="io-Y1" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y1</span><span class="io-lbl" data-i18n="ioReject">Reject</span></div></div>
+                  <div id="io-Y2" class="io-cell on-blue"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y2</span><span class="io-lbl" data-i18n="ioReady">Ready</span></div></div>
+                  <div id="io-Y3" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">Y3</span><span class="io-lbl" data-i18n="ioBusy">Busy</span></div></div>
                   <div id="io-M0" class="io-cell"><span class="io-led"></span><div class="io-meta"><span class="io-bit">M0</span><span class="io-lbl">HB 1Hz</span></div></div>
                 </div>
               </div>
@@ -1077,7 +1080,7 @@
             <!-- Live PLC Socket Log -->
             <div class="b-subpanel grow">
               <div class="b-subpanel-head">
-                <span>▾ Socket Log</span>
+                <span data-i18n="socket">▾ Socket log</span>
                 <span class="mono" style="font-size:9.5px;color:var(--b-muted);">:5000 / :8765</span>
               </div>
               <div id="termBody" class="b-log-body mono"></div>
@@ -1092,12 +1095,12 @@
     <!-- 3. BLENDER BOTTOM STATUS BAR -->
     <footer class="b-statusbar mono">
       <div class="b-keys">
-        <span><span class="b-kbd">LMB</span>Orbit</span>
-        <span><span class="b-kbd">Wheel</span>Zoom</span>
-        <span><span class="b-kbd">RMB</span>Pan</span>
-        <span><span class="b-kbd">1-4</span>Views</span>
-        <span><span class="b-kbd">Space</span>Trigger</span>
-        <span><span class="b-kbd">E</span>E-STOP</span>
+        <span><span class="b-kbd">LMB</span><span data-i18n="orbit">Orbit</span></span>
+        <span><span class="b-kbd" data-i18n="wheel">Wheel</span><span data-i18n="zoom">Zoom</span></span>
+        <span><span class="b-kbd">RMB</span><span data-i18n="pan">Pan</span></span>
+        <span><span class="b-kbd">1-4</span><span data-i18n="views">Views</span></span>
+        <span><span class="b-kbd" data-i18n="space">Space</span><span data-i18n="trigger">Trigger</span></span>
+        <span><span class="b-kbd">E</span><span data-i18n="estop">E-STOP</span></span>
       </div>
       <div id="statusRight">Three.js PBR • TCP :5000 / WS :8765</div>
     </footer>
@@ -1163,13 +1166,19 @@
       setCell('M0', io.M0, 'on-blue');
     }
 
-    function pushLog(text, level = 'sys') {
+    function describeReason(reason) {
+      return String(reason).split('|').map(code => i18n.t(code)).join(' / ');
+    }
+
+    function pushLog(message, level = 'sys') {
       const ts = new Date().toTimeString().split(' ')[0];
-      const line = `[${ts}] ${text}`;
       const body = document.getElementById('termBody');
       const div = document.createElement('div');
       div.className = `log-${level}`;
-      div.innerText = line;
+      i18n.bind(div, () => {
+        const text = typeof message === 'function' ? message() : i18n.t(message);
+        return '[' + ts + '] ' + text;
+      });
       body.insertBefore(div, body.firstChild);
       if (body.children.length > 50) body.removeChild(body.lastChild);
     }
@@ -1479,8 +1488,7 @@
       ['wire', 'solid', 'material', 'rendered'].forEach(m => {
         document.getElementById('shade-' + m).classList.toggle('active', m === mode);
       });
-      const labelMap = { wire: 'Wireframe', solid: 'Solid (Matcap)', material: 'Material Preview', rendered: 'Rendered' };
-      document.getElementById('vpRigLabel').innerText = `(1) PLC_Line_01 • ${labelMap[mode]}`;
+      i18n.bind('vpRigLabel', () => i18n.t('line') + ' • ' + i18n.t(mode));
 
       if (mode === 'wire') {
         scene.background = new THREE.Color(0x282828);
@@ -1673,12 +1681,12 @@
       const pill = document.getElementById('verdictPill');
       if (isOk) {
         pill.className = 'b-pass-badge ok mono';
-        pill.innerText = `PASS • #${d.prodId}`;
-        pushLog(`TRIG #${d.prodId} -> 4G (${d.cycleTimeMs}ms, θ=${d.angle}°) -> OK (Y0=1)`, 'ok');
+        i18n.bind(pill, () => 'OK • #' + d.prodId);
+        pushLog(() => `TRIG #${d.prodId} → 4G (${d.cycleTimeMs}ms, θ=${d.angle}°) → OK (Y0=1)`, 'ok');
       } else {
         pill.className = 'b-pass-badge ng mono';
-        pill.innerText = `NG • ${d.reason}`;
-        pushLog(`TRIG #${d.prodId} -> 4G (${d.cycleTimeMs}ms) -> ${d.reason} (QUEUE Y1)`, 'ng');
+        i18n.bind(pill, () => 'NG • ' + describeReason(d.reason));
+        pushLog(() => `TRIG #${d.prodId} → 4G (${d.cycleTimeMs}ms) → ${describeReason(d.reason)} (${i18n.t('queued')})`, 'ng');
       }
       document.getElementById('camSpec').innerText = `${d.serial} • ${d.cycleTimeMs}ms • θ ${d.angle}°`;
     }
@@ -1693,7 +1701,8 @@
       cylLedMat.color.setHex(0xef4444);
       stackRedMat.emissiveIntensity = 1.8;
       syncIoLeds();
-      pushLog(`ACTUATOR [Y1=1] Ejected NG #${part.data.prodId} to Reject Bin`, 'ng');
+      const id = part.data.prodId;
+      pushLog(() => i18n.t('logEject', { id }), 'ng');
 
       setTimeout(() => {
         pistonTarget = 0;
@@ -1881,8 +1890,8 @@
           wsConnected = true;
           const pill = document.getElementById('connPill');
           pill.className = 'b-scene-pill live';
-          document.getElementById('connText').innerText = 'LIVE PLC+WS :8765';
-          pushLog('Connected to Python PLC+Vision Backend (:8765)', 'ok');
+          i18n.bind('connText', () => i18n.t('live') + ' · WS :8765');
+          pushLog('logOnline', 'ok');
         };
 
         ws.onmessage = (ev) => {
@@ -1918,7 +1927,7 @@
           wsConnected = false;
           const pill = document.getElementById('connPill');
           pill.className = 'b-scene-pill sim';
-          document.getElementById('connText').innerText = 'SIM PLC :5000';
+          i18n.bind('connText', () => i18n.t('sim') + ' · PLC :5000');
           setTimeout(connectWebSocket, 3500);
         };
 
@@ -1957,16 +1966,16 @@
       const hBelt = document.getElementById('hdrBelt');
       const tBelt = document.getElementById('tBelt');
       if (estopActive) {
-        bBtn.className = 'b-act-btn'; bBtn.innerText = 'Belt: Halted';
-        hBelt.className = 'b-mini-toggle'; hBelt.innerText = 'Belt: HALT';
+        bBtn.className = 'b-act-btn'; i18n.bind(bBtn, () => i18n.t('beltStop'));
+        hBelt.className = 'b-mini-toggle'; i18n.bind(hBelt, () => i18n.t('beltStop'));
         tBelt.className = 'b-tool';
       } else if (beltRunning) {
-        bBtn.className = 'b-act-btn ok'; bBtn.innerText = 'Belt: Running';
-        hBelt.className = 'b-mini-toggle ok'; hBelt.innerText = 'Belt: ON';
+        bBtn.className = 'b-act-btn ok'; i18n.bind(bBtn, () => i18n.t('beltRun'));
+        hBelt.className = 'b-mini-toggle ok'; i18n.bind(hBelt, () => i18n.t('beltRun'));
         tBelt.className = 'b-tool ok';
       } else {
-        bBtn.className = 'b-act-btn'; bBtn.innerText = 'Belt: Paused';
-        hBelt.className = 'b-mini-toggle'; hBelt.innerText = 'Belt: PAUSE';
+        bBtn.className = 'b-act-btn'; i18n.bind(bBtn, () => i18n.t('beltPause'));
+        hBelt.className = 'b-mini-toggle'; i18n.bind(hBelt, () => i18n.t('beltPause'));
         tBelt.className = 'b-tool';
       }
       document.getElementById('btnEstop').classList.toggle('engaged', estopActive);
@@ -1982,17 +1991,17 @@
       syncMachineButtons();
       syncIoLeds();
       sendWsCommand({ action: 'CONVEYOR', value: beltRunning ? 1 : 0 });
-      pushLog(beltRunning ? 'CONVEYOR STARTED (X2=1)' : 'CONVEYOR PAUSED (X2=0)', 'sys');
+      pushLog(beltRunning ? 'logRun' : 'logPause', 'sys');
     }
 
     function manualTrigger() {
       if (estopActive) {
-        pushLog('BLOCKED: Nhả E-STOP trước khi Trigger!', 'warn');
+        pushLog('logBlocked', 'warn');
         return;
       }
       if (wsConnected) {
         sendWsCommand({ action: 'TRIGGER' });
-        pushLog('Sent CMD,TRIGGER to Python PLC :5000', 'sys');
+        pushLog('logTrigger', 'sys');
       } else {
         spawnPartOnBelt();
       }
@@ -2011,7 +2020,7 @@
       syncMachineButtons();
       syncIoLeds();
       sendWsCommand({ action: 'ESTOP', value: estopActive ? 1 : 0 });
-      pushLog(estopActive ? 'E-STOP ENGAGED (X3=1) — HALTED!' : 'E-STOP RELEASED — LINE READY', estopActive ? 'ng' : 'ok');
+      pushLog(estopActive ? 'logStop' : 'logRelease', estopActive ? 'ng' : 'ok');
     }
 
     function onSpeedChange() {
@@ -2024,7 +2033,7 @@
       totalCount = 0; okCount = 0; ngCount = 0; lastCycleMs = 0;
       updateKpis();
       sendWsCommand({ action: 'RESET_STATS' });
-      pushLog('Shift counters reset to 0.', 'warn');
+      pushLog('logReset', 'warn');
     }
 
     function setView(v) {
@@ -2034,22 +2043,22 @@
         camera3d.position.set(4.9, 3.6, 5.5); controls.target.set(0.25, 0.9, 0);
         document.getElementById('vIso').classList.add('active');
         document.getElementById('tIso').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'User Perspective';
+        i18n.bind('vpCamLabel', () => i18n.t('perspective'));
       } else if (v === 'side') {
         camera3d.position.set(0.3, 1.45, 6.8); controls.target.set(0.3, 0.9, 0);
         document.getElementById('vSide').classList.add('active');
         document.getElementById('tSide').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'Front Orthographic';
+        i18n.bind('vpCamLabel', () => i18n.t('front'));
       } else if (v === 'top') {
         camera3d.position.set(0.3, 7.6, 1.8); controls.target.set(0.3, 0.7, 0);
         document.getElementById('vTop').classList.add('active');
         document.getElementById('tTop').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'Top Camera View';
+        i18n.bind('vpCamLabel', () => i18n.t('top'));
       } else {
         camera3d.position.set(3.2, 2.3, 3.6); controls.target.set(REJECT_X, 0.65, 0.4);
         document.getElementById('vReject').classList.add('active');
         document.getElementById('tReject').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'Pneumatic Reject Y1';
+        i18n.bind('vpCamLabel', () => i18n.t('rejectView'));
       }
       controls.update();
     }
@@ -2177,12 +2186,14 @@
     syncMachineButtons();
     onSpeedChange();
     drawCmosChip(currentSample);
-    pushLog('PLC Ready • TCP :5000 / WS :8765 • Waiting triggers...', 'sys');
+    i18n.bind('vpRigLabel', () => i18n.t('line') + ' • ' + i18n.t(shadingMode));
+    i18n.bind('connText', () => i18n.t('sim') + ' · PLC :5000');
+    pushLog('logReady');
     // Only a local workbench can send commands to the Python controller.
     if (location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
       connectWebSocket();
     } else {
-      document.getElementById('connText').textContent = 'Simulation';
+      i18n.bind('connText', () => i18n.t('sim'));
     }
     spawnPartOnBelt();
     requestAnimationFrame(animate);

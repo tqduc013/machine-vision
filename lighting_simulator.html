@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Blender Optical Studio — Lighting Lab</title>
+  <title data-i18n="labTitle">OptiBlend — Lighting Lab</title>
+  <script src="locales/messages.js"></script>
+  <script src="locales/i18n.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -730,11 +732,12 @@
           <span>OptiBlend</span>
         </div>
         <div class="b-divider"></div>
-        <nav class="b-workspaces" aria-label="Workspaces">
-          <a href="./" class="b-ws-tab">← Portfolio</a>
-          <a href="lighting_simulator.html" class="b-ws-tab active">Lighting Lab</a>
-          <a href="pc_control_dashboard.html" class="b-ws-tab">PLC Station</a>
+        <nav class="b-workspaces" data-i18n-aria-label="workspaces" aria-label="Workspaces">
+          <a href="./" class="b-ws-tab" data-i18n="back">← Portfolio</a>
+          <a href="lighting_simulator.html" class="b-ws-tab active" data-i18n="lab">Lighting Lab</a>
+          <a href="pc_control_dashboard.html" class="b-ws-tab" data-i18n="station">PLC Station</a>
         </nav>
+        <select id="language" data-i18n-aria-label="language" aria-label="Language"></select>
       </div>
 
       <div class="b-topbar-right mono">
@@ -755,38 +758,38 @@
           <div class="b-ed-left">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a6c8ff" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-              <span>3D Viewport</span>
+              <span data-i18n="viewport">3D Viewport</span>
             </div>
-            <select id="modeSelect" class="b-mode-select" onchange="setMode(parseInt(this.value,10))">
-              <option value="0">1. Backlight (Chiếu đáy)</option>
-              <option value="1">2. Darkfield Ring 15°</option>
-              <option value="2">3. Coaxial Light 90°</option>
-              <option value="3">4. Diffuse Dome 360°</option>
-              <option value="4">5. Coaxial + Dome Hybrid</option>
+            <select id="modeSelect" data-i18n-aria-label="lightMode" class="b-mode-select" onchange="setMode(parseInt(this.value,10))">
+              <option value="0" data-i18n="mode1">1. Backlight</option>
+              <option value="1" data-i18n="mode2">2. Darkfield ring 15°</option>
+              <option value="2" data-i18n="mode3">3. Coaxial light 90°</option>
+              <option value="3" data-i18n="mode4">4. Diffuse dome 360°</option>
+              <option value="4" data-i18n="mode5">5. Coaxial + dome</option>
             </select>
           </div>
 
           <div class="b-ed-right">
-            <button id="btnAutoSpin" class="b-mini-toggle active" onclick="toggleSpin()">Turntable</button>
-            <button id="btnPlayRays" class="b-mini-toggle active" onclick="togglePlay()">Play</button>
-            <button id="btnTour" class="b-mini-toggle" onclick="toggleTour()">Auto 5s</button>
+            <button id="btnAutoSpin" class="b-mini-toggle active" onclick="toggleSpin()" data-i18n="spin">Turntable</button>
+            <button id="btnPlayRays" class="b-mini-toggle active" onclick="togglePlay()" data-i18n="play">Play</button>
+            <button id="btnTour" class="b-mini-toggle" onclick="toggleTour()" data-i18n="tour">Auto 5s</button>
             <div class="b-divider"></div>
             <!-- Blender 4 Viewport Shading Mode Spheres -->
-            <div class="b-shading-group" title="Viewport Shading: Wireframe / Solid / Material / Rendered">
-              <button class="b-shade-btn" id="shade-wire" onclick="setShading('wire')" title="Wireframe">
+            <div class="b-shading-group" data-i18n-title="shading" title="Viewport shading">
+              <button class="b-shade-btn" id="shade-wire" onclick="setShading('wire')" data-i18n-title="wire" title="Wireframe">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/>
                 </svg>
               </button>
-              <button class="b-shade-btn" id="shade-solid" onclick="setShading('solid')" title="Solid Matcap">
+              <button class="b-shade-btn" id="shade-solid" onclick="setShading('solid')" data-i18n-title="solid" title="Solid (Matcap)">
                 <svg width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.85"/></svg>
               </button>
-              <button class="b-shade-btn" id="shade-material" onclick="setShading('material')" title="Material Preview">
+              <button class="b-shade-btn" id="shade-material" onclick="setShading('material')" data-i18n-title="material" title="Material preview">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.6"/>
                 </svg>
               </button>
-              <button class="b-shade-btn active" id="shade-rendered" onclick="setShading('rendered')" title="Rendered (Optical Darkroom)">
+              <button class="b-shade-btn active" id="shade-rendered" onclick="setShading('rendered')" data-i18n-title="rendered" title="Rendered">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="currentColor"/>
                 </svg>
@@ -800,41 +803,41 @@
 
           <!-- Blender Top-Left Viewport Statistics Overlay -->
           <div class="b-vp-info mono">
-            <div id="vpCamLabel">User Perspective</div>
+            <div id="vpCamLabel" data-i18n="perspective">User perspective</div>
             <div class="sub" id="vpRigLabel">(1) Backlight_Rig • Rendered</div>
           </div>
 
           <!-- Blender Floating Left Tool Shelf -->
-          <div class="b-toolbar" aria-label="Viewport Tools">
-            <button class="b-tool active" id="tIso" onclick="setCamPreset('iso')" title="Góc 3D Nghiêng">
+          <div class="b-toolbar" data-i18n-aria-label="tools" aria-label="Viewport tools">
+            <button class="b-tool active" id="tIso" onclick="setCamPreset('iso')" data-i18n-title="iso" title="Isometric view">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             </button>
-            <button class="b-tool" id="tSide" onclick="setCamPreset('side')" title="Mặt cắt ngang (Numpad 1)">
+            <button class="b-tool" id="tSide" onclick="setCamPreset('side')" data-i18n-title="side" title="Side view">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="1"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
             </button>
-            <button class="b-tool" id="tTop" onclick="setCamPreset('top')" title="Nhìn từ ống kính (Numpad 7)">
+            <button class="b-tool" id="tTop" onclick="setCamPreset('top')" data-i18n-title="camView" title="View from lens">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>
             </button>
             <div style="height:1px;background:rgba(255,255,255,0.1);margin:2px 0;"></div>
-            <button class="b-tool active" id="tRays" onclick="toggleRaysBtn()" title="Ẩn / Hiện tia sáng">
+            <button class="b-tool active" id="tRays" onclick="toggleRaysBtn()" data-i18n-title="raysToggle" title="Show or hide light rays">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4"/></svg>
             </button>
-            <button class="b-tool" id="tWrong" onclick="toggleWrongBtn()" title="Bật / Tắt Mô phỏng Sai Đèn (Glare)">
+            <button class="b-tool" id="tWrong" onclick="toggleWrongBtn()" data-i18n-title="glareToggle" title="Toggle incorrect lighting">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </button>
           </div>
 
           <!-- Interactive Blender 3D Axis Navigation Gizmo -->
-          <canvas id="axisGizmo" width="168" height="168" title="Click X / Y / Z để xoay góc nhìn chuẩn"></canvas>
+          <canvas id="axisGizmo" width="168" height="168" data-i18n-title="axes" title="Click X, Y or Z to align the view"></canvas>
 
           <!-- Floating Bottom Mode Switcher -->
           <div class="b-lamp-dock">
             <div class="b-lamp-pills">
-              <button class="b-lamp-btn active" id="pill-0" onclick="setMode(0)">1. Backlight</button>
-              <button class="b-lamp-btn" id="pill-1" onclick="setMode(1)">2. Darkfield</button>
-              <button class="b-lamp-btn" id="pill-2" onclick="setMode(2)">3. Coaxial</button>
-              <button class="b-lamp-btn" id="pill-3" onclick="setMode(3)">4. Dome</button>
-              <button class="b-lamp-btn" id="pill-4" onclick="setMode(4)">5. Hybrid</button>
+              <button class="b-lamp-btn active" id="pill-0" onclick="setMode(0)" data-i18n="mode1">1. Backlight</button>
+              <button class="b-lamp-btn" id="pill-1" onclick="setMode(1)" data-i18n="pill2">2. Darkfield</button>
+              <button class="b-lamp-btn" id="pill-2" onclick="setMode(2)" data-i18n="pill3">3. Coaxial</button>
+              <button class="b-lamp-btn" id="pill-3" onclick="setMode(3)" data-i18n="pill4">4. Dome</button>
+              <button class="b-lamp-btn" id="pill-4" onclick="setMode(4)" data-i18n="pill5">5. Hybrid</button>
             </div>
             <div class="b-brief-chip" id="briefChip">Chiếu xuyên tạo bóng đen tương phản cực đại.</div>
           </div>
@@ -847,13 +850,13 @@
           <div class="b-ed-left">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9be5aa" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-              <span>CMOS Render</span>
+              <span data-i18n="cmos">CMOS image</span>
             </div>
-            <button id="slotOpt" class="b-mini-toggle active" onclick="setLightingCondition(false)">Chuẩn</button>
-            <button id="slotWrong" class="b-mini-toggle" onclick="setLightingCondition(true)">Sai đèn</button>
+            <button id="slotOpt" class="b-mini-toggle active" onclick="setLightingCondition(false)" data-i18n="optimal">Optimal</button>
+            <button id="slotWrong" class="b-mini-toggle" onclick="setLightingCondition(true)" data-i18n="wrong">Incorrect</button>
           </div>
           <div class="b-ed-right">
-            <span id="sensorBadge" class="b-pass-badge ok mono">PASS</span>
+            <span id="sensorBadge" class="b-pass-badge ok mono">OK</span>
           </div>
         </div>
 
@@ -865,14 +868,14 @@
           <div class="b-scopes">
             <div class="b-scope-card">
               <div class="b-scope-head mono">
-                <span>HISTOGRAM (LUMA)</span>
+                <span data-i18n="histogram">Luma histogram</span>
                 <span id="histStats" style="color:#7ab3ff;">AVG 180</span>
               </div>
               <canvas id="histCanvas" width="240" height="62"></canvas>
             </div>
             <div class="b-scope-card">
               <div class="b-scope-head mono">
-                <span>WAVEFORM (Y=240)</span>
+                <span data-i18n="waveform">Scanline (Y=240)</span>
                 <span id="profileStats" style="color:#7ce396;">Δ 220</span>
               </div>
               <canvas id="profileCanvas" width="240" height="62"></canvas>
@@ -889,50 +892,50 @@
           <div class="b-ed-header">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M3 6h18M8 12h13M8 18h13"/></svg>
-              <span>Scene Collection</span>
+              <span data-i18n="collection">Scene collection</span>
             </div>
           </div>
           <div class="b-outliner-list">
             <div class="b-tree-row selected">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>Optical_Bench</span>
+                <span data-i18n="bench">Optical bench</span>
               </span>
             </div>
             <div id="row-camera" class="b-tree-row indent" onclick="toggleLayer('camera')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#78c896" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-                <span>Camera_5MP_FA</span>
+                <span data-i18n="camera">5 MP industrial camera</span>
               </span>
-              <button type="button" id="eye-camera" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('camera')" title="Ẩn/Hiện Camera"></button>
+              <button type="button" id="eye-camera" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('camera')" data-i18n-title="cameraToggle" title="Toggle camera visibility"></button>
             </div>
             <div id="row-lamp" class="b-tree-row indent" onclick="toggleLayer('lamp')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3"/></svg>
                 <span id="outlinerLamp">Backlight_Opal</span>
               </span>
-              <button type="button" id="eye-lamp" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('lamp')" title="Ẩn/Hiện Bộ Đèn"></button>
+              <button type="button" id="eye-lamp" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('lamp')" data-i18n-title="lampToggle" title="Toggle light visibility"></button>
             </div>
             <div id="row-specimen" class="b-tree-row indent" onclick="toggleLayer('specimen')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--b-accent)" stroke-width="2"><polygon points="12 3 21 19 3 19"/></svg>
                 <span id="outlinerSpecimen">M8_Hex_Bolt</span>
               </span>
-              <button type="button" id="eye-specimen" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('specimen')" title="Ẩn/Hiện Vật Mẫu"></button>
+              <button type="button" id="eye-specimen" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('specimen')" data-i18n-title="specimenToggle" title="Toggle specimen visibility"></button>
             </div>
             <div id="row-rays" class="b-tree-row indent" onclick="toggleLayer('rays')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#56a8ff" stroke-width="2"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
-                <span>Optical_Rays</span>
+                <span data-i18n="rays">Light rays</span>
               </span>
-              <button type="button" id="eye-rays" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('rays')" title="Ẩn/Hiện Tia Sáng"></button>
+              <button type="button" id="eye-rays" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('rays')" data-i18n-title="raysToggle" title="Show or hide light rays"></button>
             </div>
             <div id="row-table" class="b-tree-row indent" onclick="toggleLayer('table')">
               <span class="b-tree-name">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9e9e9e" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-                <span>Optical_Breadboard</span>
+                <span data-i18n="table">Optical baseplate</span>
               </span>
-              <button type="button" id="eye-table" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('table')" title="Ẩn/Hiện Bàn Quang Học"></button>
+              <button type="button" id="eye-table" class="b-eye-btn" onclick="event.stopPropagation(); toggleLayer('table')" data-i18n-title="tableToggle" title="Toggle baseplate visibility"></button>
             </div>
           </div>
         </section>
@@ -942,7 +945,7 @@
           <div class="b-ed-header">
             <div class="b-ed-icon">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7ab3ff" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-              <span>Properties</span>
+              <span data-i18n="properties">Properties</span>
             </div>
             <span class="mono" style="font-size:10px;color:var(--b-muted);" id="propSat">SAT 0.0%</span>
           </div>
@@ -950,48 +953,48 @@
           <div class="b-props-body">
             <!-- Light & Camera Parameters -->
             <div class="b-subpanel">
-              <div class="b-subpanel-head">▾ Light &amp; Sensor</div>
+              <div class="b-subpanel-head" data-i18n="lightSensor">▾ Light &amp; sensor</div>
               <div class="b-subpanel-content">
                 <div class="b-prop-toggle-group">
-                  <button id="propOpt" class="b-prop-seg active-blue" onclick="setLightingCondition(false)">Đèn chuẩn</button>
-                  <button id="propWrong" class="b-prop-seg" onclick="setLightingCondition(true)">Sai đèn</button>
+                  <button id="propOpt" class="b-prop-seg active-blue" onclick="setLightingCondition(false)" data-i18n="optimal">Optimal</button>
+                  <button id="propWrong" class="b-prop-seg" onclick="setLightingCondition(true)" data-i18n="wrong">Incorrect</button>
                 </div>
 
                 <!-- Blender Fill-Bar Sliders -->
                 <div class="b-slider-row">
                   <div class="b-slider-fill" id="fillIntensity" style="width:55.5%;"></div>
-                  <span>LED Power</span>
+                  <span data-i18n="power">LED power</span>
                   <span class="mono" id="intensityVal">100%</span>
-                  <input id="intensitySlider" type="range" min="25" max="160" value="100" oninput="onSliderChange()">
+                  <input id="intensitySlider" data-i18n-aria-label="power" type="range" min="25" max="160" value="100" oninput="onSliderChange()">
                 </div>
 
                 <div class="b-slider-row">
                   <div class="b-slider-fill" id="fillExposure" style="width:36%;"></div>
-                  <span>Exposure</span>
+                  <span data-i18n="exposure">Exposure</span>
                   <span class="mono" id="exposureVal">1200 µs</span>
-                  <input id="exposureSlider" type="range" min="300" max="2800" step="50" value="1200" oninput="onSliderChange()">
+                  <input id="exposureSlider" data-i18n-aria-label="exposure" type="range" min="300" max="2800" step="50" value="1200" oninput="onSliderChange()">
                 </div>
 
                 <label class="b-check-row">
                   <input id="chkOverlay" type="checkbox" checked onchange="showOverlay = this.checked">
-                  <span>Show Metrology ROI</span>
+                  <span data-i18n="roi">Show measurement ROI</span>
                 </label>
               </div>
             </div>
 
             <!-- Optical Spec Table -->
             <div class="b-subpanel">
-              <div class="b-subpanel-head">▾ Optical Specs</div>
+              <div class="b-subpanel-head" data-i18n="specs">▾ Optical specs</div>
               <div class="b-subpanel-content">
-                <div class="b-kv-row"><span>Working Dist</span><strong class="mono" id="specWD">135 mm</strong></div>
-                <div class="b-kv-row"><span>Angle</span><strong class="mono" id="specAngle">180° Through</strong></div>
-                <div class="b-kv-row"><span>Efficiency</span><strong class="mono" id="specEff">~92%</strong></div>
+                <div class="b-kv-row"><span data-i18n="distance">Working distance</span><strong class="mono" id="specWD">135 mm</strong></div>
+                <div class="b-kv-row"><span data-i18n="angle">Angle</span><strong class="mono" id="specAngle">180° Through</strong></div>
+                <div class="b-kv-row"><span data-i18n="efficiency">Efficiency</span><strong class="mono" id="specEff">~92%</strong></div>
               </div>
             </div>
 
             <!-- Concise Engineering Note -->
             <div class="b-subpanel">
-              <div class="b-subpanel-head">▾ Optical Notes</div>
+              <div class="b-subpanel-head" data-i18n="notes">▾ Optical notes</div>
               <div class="b-subpanel-content">
                 <p class="b-note-text" id="propNote"></p>
               </div>
@@ -1006,12 +1009,12 @@
     <!-- 3. BLENDER BOTTOM STATUS BAR -->
     <footer class="b-statusbar mono">
       <div class="b-keys">
-        <span><span class="b-kbd">LMB</span>Orbit</span>
-        <span><span class="b-kbd">Wheel</span>Zoom</span>
-        <span><span class="b-kbd">RMB</span>Pan</span>
-        <span><span class="b-kbd">1-5</span>Switch Lamp</span>
+        <span><span class="b-kbd">LMB</span><span data-i18n="orbit">Orbit</span></span>
+        <span><span class="b-kbd" data-i18n="wheel">Wheel</span><span data-i18n="zoom">Zoom</span></span>
+        <span><span class="b-kbd">RMB</span><span data-i18n="pan">Pan</span></span>
+        <span><span class="b-kbd">1-5</span><span data-i18n="switch">Switch lamp</span></span>
       </div>
-      <div id="statusRight">Three.js PBR • Optical simulation</div>
+      <div id="statusRight" data-i18n="optical">Three.js PBR • Optical simulation</div>
     </footer>
 
   </div>
@@ -1035,66 +1038,11 @@
     const layerVis = { camera: true, lamp: true, specimen: true, rays: true, table: true };
 
     const modeData = [
-      {
-        scene: "01_Backlight",
-        lampName: "Backlight_Opal",
-        specName: "M8_Hex_Bolt",
-        briefOk: "Chiếu xuyên tạo bóng đen nền trắng tương phản 100% — đo kích thước.",
-        briefNg: "Chiếu đèn trên làm lóa ren kim loại, mép biên sai lệch.",
-        badgeOk: "PASS ±0.003mm",
-        badgeNg: "NG GLARE",
-        wd: "135 mm", angle: "180° Through", eff: "~92%",
-        noteOk: "Tấm đèn Opal khuếch tán phẳng tạo hình chiếu Silhouette sắc nét. Phù hợp đo bước ren, đường kính và mẻ cạnh.",
-        noteNg: "Đèn chiếu trước gây phản xạ gương trên mép ren kim loại, làm kết quả đo phình to sai 0.2–0.4mm."
-      },
-      {
-        scene: "02_Darkfield_15",
-        lampName: "Ring_LowAngle_15",
-        specName: "CNC_Alu_Plate",
-        briefOk: "Góc xiên 15° giữ nền đen kịt — chỉ vết xước mới tán xạ sáng lên CMOS.",
-        briefNg: "Đèn Brightfield chiếu thẳng làm chói trắng nền, chìm mất vết xước.",
-        badgeOk: "NG SCRATCH 4.84mm",
-        badgeNg: "MISSED GLARE",
-        wd: "95 mm", angle: "15° Grazing", eff: "~28%",
-        noteOk: "Hiệu ứng trường tối (Darkfield): mặt phẳng hắt tia ra khỏi ống kính, chỉ khuyết tật cao độ dội tia vào cảm biến.",
-        noteNg: "Chiếu thẳng góc lên kim loại bóng tạo chói trắng bão hòa (255), vết xước nhỏ không đủ tương phản."
-      },
-      {
-        scene: "03_Coaxial_90",
-        lampName: "Coaxial_Cube_45",
-        specName: "Silicon_IC_Die",
-        briefOk: "Kính bán mạ 45° chiếu đồng trục 90° — phẳng mịn mặt gương & đọc mã QR.",
-        briefNg: "Đèn vòng chiếu gương silicon in bóng tròn LED trắng đè lên DataMatrix.",
-        badgeOk: "PASS GRADE A",
-        badgeNg: "NG NO READ",
-        wd: "115 mm", angle: "90° On-Axis", eff: "~25%",
-        noteOk: "Tia sáng trùng trục ống kính giúp mặt gương silicon sáng đều tuyệt đối, nét khắc laser hiện tối sắc nét.",
-        noteNg: "Đèn vòng thường tạo ảnh phản xạ trực tiếp của các mắt LED lên bề mặt phẳng, gây lỗi giải mã."
-      },
-      {
-        scene: "04_Dome_360",
-        lampName: "Dome_BaSO4_360",
-        specName: "Alu_Can_Base",
-        briefOk: "Tán xạ vòm 360° khử hoàn toàn vệt lóa gương lồi trên đáy lon cong.",
-        briefNg: "Đèn thanh chiếu thẳng tạo vệt chói cắt đứt nét chữ in phun OCR.",
-        badgeOk: "PASS OCR 99.4%",
-        badgeNg: "NG CLIPPED",
-        wd: "105 mm", angle: "360° Diffuse", eff: "~55%",
-        noteOk: "Ánh sáng phản xạ từ lòng vòm sơn Barium Sulfate ôm đều bề mặt cong như bầu trời nhiều mây.",
-        noteNg: "Nguồn sáng định hướng trên mặt cong gây các dải sáng cháy trắng 255 làm đứt ký tự in phun."
-      },
-      {
-        scene: "05_Hybrid_Dual",
-        lampName: "Coaxial_Plus_Dome",
-        specName: "PullTab_Metal_Lid",
-        briefOk: "Coaxial lấp bóng lỗ camera ở tâm + Dome ôm viền cong — 0 điểm mù.",
-        briefNg: "Chỉ dùng Dome đơn tạo bóng đen lỗ ống kính ngay giữa tâm nắp.",
-        badgeOk: "PASS 0 BLIND",
-        badgeNg: "NG HOLE SHADOW",
-        wd: "130 mm", angle: "90° + 360°", eff: "~38%",
-        noteOk: "Tầng Coaxial bù sáng xuyên qua đỉnh vòm xóa bóng đen lỗ camera; vòm Dome phủ sáng các mép vát 3D.",
-        noteNg: "Thiếu tầng Coaxial bên trên, bề mặt phẳng ở tâm nắp phản chiếu chính lỗ ống kính đen xì của camera."
-      }
+      { wd: '135 mm', eff: '~92%' },
+      { wd: '95 mm', eff: '~28%' },
+      { wd: '115 mm', eff: '~25%' },
+      { wd: '105 mm', eff: '~55%' },
+      { wd: '130 mm', eff: '~38%' }
     ];
 
     // =========================================================================
@@ -1562,8 +1510,8 @@
         document.getElementById('shade-' + m).classList.toggle('active', m === mode);
       });
 
-      const labelMap = { wire: 'Wireframe', solid: 'Solid (Matcap)', material: 'Material Preview', rendered: 'Rendered' };
-      document.getElementById('vpRigLabel').innerText = `(${currentMode + 1}) ${modeData[currentMode].lampName} • ${labelMap[mode]}`;
+      i18n.bind('vpRigLabel', () =>
+        '(' + (currentMode + 1) + ') ' + i18n.t('lamp' + (currentMode + 1)) + ' • ' + i18n.t(mode));
 
       if (mode === 'wire') {
         scene.background = new THREE.Color(0x282828);
@@ -1876,7 +1824,7 @@
       }
       sensorCtx.putImageData(img, 0, 0);
       const sat = (clipped / (W * H)) * 100;
-      document.getElementById('propSat').innerText = `SAT ${sat.toFixed(1)}%`;
+      document.getElementById('propSat').innerText = `${i18n.t('saturation')} ${sat.toFixed(1)}%`;
 
       if (showOverlay) drawVisionOverlays(sensorCtx);
 
@@ -1892,7 +1840,7 @@
         histCtx.fillStyle = g >= 62 ? '#e05252' : '#5680c2';
         histCtx.fillRect(g * bw + 0.5, hh - h, Math.max(1, bw - 1), h);
       }
-      document.getElementById('histStats').innerText = `AVG ${Math.round(sum / (W * H))}`;
+      document.getElementById('histStats').innerText = `${i18n.t('avg')} ${Math.round(sum / (W * H))}`;
 
       // Waveform Profile
       const pw = profileCanvas.width, ph = profileCanvas.height;
@@ -1939,20 +1887,21 @@
     // 5. UI HANDLERS & OUTLINER LAYER TOGGLES
     // =========================================================================
     function updateUI() {
-      const m = modeData[currentMode];
-      document.getElementById('topSceneName').innerText = `Scene: ${m.scene}`;
+      const number = currentMode + 1;
+      const condition = wrongLighting ? 'Ng' : 'Ok';
+      const lamp = () => i18n.t('lamp' + number);
+      i18n.bind('topSceneName', () => i18n.t('sceneName', { number, lamp: lamp() }));
       document.getElementById('modeSelect').value = String(currentMode);
-      document.getElementById('outlinerLamp').innerText = m.lampName;
-      document.getElementById('outlinerSpecimen').innerText = m.specName;
-      document.getElementById('briefChip').innerText = wrongLighting ? m.briefNg : m.briefOk;
-      document.getElementById('specWD').innerText = m.wd;
-      document.getElementById('specAngle').innerText = m.angle;
-      document.getElementById('specEff').innerText = m.eff;
-      document.getElementById('propNote').innerText = wrongLighting ? m.noteNg : m.noteOk;
-
-      const b = document.getElementById('sensorBadge');
-      if (wrongLighting) { b.innerText = m.badgeNg; b.className = 'b-pass-badge ng mono'; }
-      else { b.innerText = m.badgeOk; b.className = currentMode === 1 ? 'b-pass-badge ng mono' : 'b-pass-badge ok mono'; }
+      i18n.bind('outlinerLamp', lamp);
+      i18n.bind('outlinerSpecimen', () => i18n.t('part' + number));
+      i18n.bind('briefChip', () => i18n.t('brief' + condition + number));
+      i18n.bind('propNote', () => i18n.t('note' + condition + number));
+      i18n.bind('specAngle', () => i18n.t('angle' + number));
+      document.getElementById('specWD').innerText = modeData[currentMode].wd;
+      document.getElementById('specEff').innerText = modeData[currentMode].eff;
+      const badge = document.getElementById('sensorBadge');
+      i18n.bind(badge, () => i18n.t('badge' + condition + number));
+      badge.className = wrongLighting || currentMode === 1 ? 'b-pass-badge ng mono' : 'b-pass-badge ok mono';
 
       for (let i = 0; i < 5; i++) document.getElementById('pill-' + i).classList.toggle('active', i === currentMode);
     }
@@ -2016,7 +1965,7 @@
     function togglePlay() {
       isPlaying = !isPlaying;
       document.getElementById('btnPlayRays').classList.toggle('active', isPlaying);
-      document.getElementById('btnPlayRays').innerText = isPlaying ? 'Play' : 'Paused';
+      i18n.bind('btnPlayRays', () => i18n.t(isPlaying ? 'play' : 'pause'));
     }
 
     function toggleTour() {
@@ -2037,21 +1986,22 @@
       if (preset === 'iso') {
         camera3d.position.set(5.2, 3.5, 5.6); controls.target.set(0, 1.45, 0);
         document.getElementById('tIso').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'User Perspective';
+        i18n.bind('vpCamLabel', () => i18n.t('perspective'));
       } else if (preset === 'side') {
         camera3d.position.set(0, 1.85, 6.8); controls.target.set(0, 1.45, 0);
         document.getElementById('tSide').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'Front Orthographic';
+        i18n.bind('vpCamLabel', () => i18n.t('front'));
       } else {
         camera3d.position.set(0.01, 7.6, 1.8); controls.target.set(0, 0.8, 0);
         document.getElementById('tTop').classList.add('active');
-        document.getElementById('vpCamLabel').innerText = 'Top Camera View';
+        i18n.bind('vpCamLabel', () => i18n.t('top'));
       }
       controls.update();
     }
 
     // Keyboard shortcuts 1–5 like Blender!
     window.addEventListener('keydown', (e) => {
+      if (e.target.matches('input, select')) return;
       if (e.key >= '1' && e.key <= '5') setMode(parseInt(e.key, 10) - 1);
     });
 

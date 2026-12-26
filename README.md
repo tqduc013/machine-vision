@@ -4,6 +4,8 @@ An automated optical inspection (AOI) prototype by **Trần Quang Đức**. It c
 
 [Interactive portfolio](https://tqduc013.github.io/machine-vision/) · [Tiếng Việt](README_vi.md) · [Run locally](#run-locally) · [Benchmark](#benchmark)
 
+Open the portfolio in [Tiếng Việt](https://tqduc013.github.io/machine-vision/?lang=vi), [English](https://tqduc013.github.io/machine-vision/?lang=en), [简体中文](https://tqduc013.github.io/machine-vision/?lang=zh), [한국어](https://tqduc013.github.io/machine-vision/?lang=ko) or [日本語](https://tqduc013.github.io/machine-vision/?lang=ja). The language menu applies to both simulators and keeps the current inspection running.
+
 ## Interactive 3D workbenches
 
 Two Three.js browser demos with a Blender 4.x inspired workspace, adjustable camera views, viewport shading, and scene controls.
